@@ -25,8 +25,8 @@ Figure 1 — Connexion à l’application.
 | Rôle | Actions principales |
 | --- | --- |
 | Lecteur | Consulter les termes et les publications accessibles. |
-| Traducteur | Envoyer des propositions dans ses langues autorisées. |
-| Validateur | Proposer et décider dans ses langues autorisées. |
+| Traducteur | Envoyer des propositions et demander un arbitrage dans ses langues autorisées. |
+| Validateur | Proposer, demander un arbitrage, valider et rejeter dans ses langues autorisées. |
 | Gestionnaire | Valider et organiser les groupes, campagnes, imports, exports et publications. |
 | Administrateur | Gérer les comptes et les organisations. |
 
@@ -61,7 +61,7 @@ Dans **Groupes de termes**, ouvrez un groupe et choisissez une langue. La colonn
 Dans **Traductions**, la colonne **État** indique où en est la traduction de l’attribut principal dans la langue choisie.
 Avec le filtre **À traduire**, si l’attribut principal a déjà une traduction validée, la ligne indique les autres attributs encore à traduire et donne un lien vers chacun d’eux.
 
-![Pour un terme « À traduire », l’action Proposer crée une contribution à l’état « Proposée ». Valider fait passer la traduction à « Validée », puis Publier la fait passer à « Publiée ». Un rejet motivé donne l’état « Rejetée ». Soumettre une nouvelle proposition crée une autre contribution à l’état « Proposée ». Si la référence change, la traduction passe à « À réviser » jusqu’à confirmation de la valeur ou validation d’une correction.](captures/schema-etat-traduction.png)
+![Schéma des états de traduction. Proposer crée une proposition à l’état « Proposée ». Arbitrer enregistre une nouvelle proposition à l’état « À arbitrer » ou y place une proposition existante. Dans ces deux états, la proposition peut être validée ou faire l’objet d’un rejet motivé. Après un rejet, il est possible de soumettre une nouvelle proposition. Une traduction validée peut être publiée. Si la référence change, la traduction validée ou publiée passe à « À réviser » jusqu’à confirmation de la valeur ou validation d’une correction.](captures/schema-etat-traduction.png)
 
 Le badge **Proposée** apparaît lorsqu’une proposition ordinaire est en attente sur le champ affiché et que sa valeur validée est absente. Le filtre **Proposée** retrouve les lignes portant ce badge. Le filtre **À traduire** inclut ces termes jusqu’à validation d’une valeur.
 
@@ -144,9 +144,19 @@ Vous pouvez utiliser **Corriger la proposition** sur une contribution en attente
 
 ### Demander un arbitrage sur une proposition
 
-Dans **Traductions**, saisissez une traduction et choisissez **Arbitrer** pour l’enregistrer directement au statut **À arbitrer**. Vous pouvez aussi cliquer sur **Arbitrer** pour une proposition affichée ou ouvrir la fiche et agir sur la proposition voulue. Pour plusieurs lignes du catalogue, cochez les lignes concernées et choisissez **Arbitrer la sélection**.
+Utilisez **À arbitrer** lorsqu’une proposition demande un examen particulier, par exemple quand plusieurs formulations vous paraissent possibles. L’état concerne cette proposition, pour un attribut et une langue. La valeur en vigueur continue de s’afficher pendant l’arbitrage.
 
-L’action se fait sans motif. Vous pouvez corriger une proposition à arbitrer avec vos droits habituels. Elle conserve son statut jusqu’à une validation ou un rejet. La valeur en vigueur continue de s’afficher pendant l’arbitrage.
+1. Dans **Traductions**, choisissez la langue cible et trouvez le terme.
+2. Si la ligne propose un champ de saisie, renseignez la traduction et cliquez sur **Arbitrer**, à gauche de **Proposer**.
+3. La proposition est enregistrée au statut **À arbitrer**. Aucun motif n’est demandé.
+
+![Saisie « Enregistrer le dossier » dans le catalogue, avec le bouton Arbitrer à gauche de Proposer](captures/05a-arbitrer-catalogue.png)
+
+Figure 5a — Demande d’arbitrage depuis une saisie du catalogue.
+
+Pour une proposition déjà enregistrée, cliquez sur **Arbitrer** dans sa ligne si l’action est affichée. Si plusieurs propositions existent, ouvrez la fiche et repérez la contribution par son attribut, sa langue et son texte dans **Propositions**, puis cliquez sur **Arbitrer**. Pour agir sur plusieurs lignes du catalogue, saisissez les nouvelles traductions à envoyer, cochez les lignes, cliquez sur **Arbitrer la sélection** et confirmez.
+
+Vous pouvez utiliser **Corriger** avec vos droits habituels. La correction est historisée et la proposition reste **À arbitrer** jusqu’à sa validation ou son rejet.
 
 ### Joindre une capture à une proposition
 
@@ -182,9 +192,9 @@ Résultat : le terme passe à **Proposition envoyée** et reste soumis à valida
 
 Figure 6 — Travail envoyé et traductions confirmées sont deux indicateurs distincts.
 
-Un avancement de 100 % ne signifie pas que toutes les traductions sont validées. La campagne devient **Terminé** lorsque tous ses termes actifs sont confirmés. **Demander un arbitrage** permet de signaler une difficulté avec un motif.
+La campagne devient **Terminé** lorsque tous ses termes actifs sont confirmés. L’indicateur **Travail effectué** peut atteindre 100 % alors que des traductions restent à confirmer.
 
-L’arbitrage de **campagne** demande un motif et concerne la participation du terme. Lorsqu’une proposition suivie est mise en arbitrage depuis le catalogue ou sa fiche, la participation garde son état **Proposition envoyée** jusqu’à la décision ou à un changement de contexte.
+Dans une campagne, **Demander un arbitrage** concerne la participation du terme et exige un motif. Si la proposition suivie passe à **À arbitrer** depuis le catalogue ou la fiche, la participation reste **Proposition envoyée** tant que le rattachement est pertinent et que la proposition attend une décision.
 
 ## 6. Valider ou rejeter une proposition
 
@@ -212,9 +222,21 @@ Pour examiner une proposition individuellement, cliquez sur **Ouvrir**. Dans **P
 
 Un Validateur ne peut pas valider sa propre proposition. Le Gestionnaire dispose d’une case **Dérogation du Gestionnaire** pour ce cas.
 
-**Valider toutes les propositions filtrées** traite l’ensemble des résultats, au-delà des lignes cochées. Examinez le périmètre annoncé et le bilan des exclusions.
+**Valider toutes les propositions filtrées** traite les propositions au statut **Proposée** comprises dans le périmètre annoncé, au-delà des lignes cochées. Examinez le bilan des exclusions.
 
-Dans la file **Validation**, choisissez le filtre **À arbitrer** pour retrouver ces propositions. Ouvrez-en une ou cochez les propositions que vous voulez traiter en lot. **Valider toutes les propositions filtrées** et la validation initiale d’un import excluent les propositions à arbitrer. Si une autre proposition de la même cellule est à arbitrer, rejetez-la avec un motif avant de valider la proposition retenue.
+### Traiter les propositions à arbitrer
+
+1. Dans **Validation**, choisissez la langue et le filtre **À arbitrer**, puis cliquez sur **Filtrer**.
+2. Cliquez sur **Ouvrir** pour examiner une proposition dans sa fiche, ou cochez les propositions à traiter ensemble.
+3. Validez la proposition retenue ou rejetez-la avec un motif. Pour une sélection, choisissez l’action dans **Décision**, cliquez sur **Envoyer** et confirmez.
+
+![File Validation filtrée sur À arbitrer, avec une proposition cochée, le bouton Envoyer actif et la validation générale désactivée](captures/07a-decider-arbitrage.png)
+
+Figure 7a — Validation d’une proposition à arbitrer sélectionnée explicitement.
+
+Le filtre affiche les propositions à examiner. Une décision en lot porte sur les lignes cochées. **Valider toutes les propositions filtrées** et la validation initiale d’un import excluent les propositions **À arbitrer**.
+
+Si plusieurs propositions concernent le même terme, le même attribut et la même langue, rejetez avec un motif les autres propositions **À arbitrer** avant de valider celle que vous retenez.
 
 ## 7. Organiser les groupes et les campagnes
 
