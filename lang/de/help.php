@@ -27,6 +27,7 @@ return [
                 'Geben Sie den Text in der Spalte Vorschlag oder in der Begriffsansicht ein. Übernehmen Sie die Variablen der Referenz unverändert und wählen Sie Vorschlagen oder Strg + Enter (⌘ + Enter auf dem Mac). Für mehrere Eingaben im Katalog markieren Sie die betreffenden Zeilen und wählen Vorschlagen in der Auswahlleiste.',
                 'Eine nicht gesendete Eingabe ist noch kein gespeicherter Vorschlag. Der Browser warnt vor dem Verlassen einer Seite mit Änderungen; senden Sie Ihre Eingaben, bevor Sie die Seite oder Sprache wechseln.',
                 'Ist bereits ein Vorschlag ausstehend, öffnen Sie die Details, um ihn zu prüfen. Die Bestätigung des aktuellen Werts ändert ihn nicht und ersetzt keine Validierung eines Vorschlags.',
+                'Wenn ein Vorschlag genauer geprüft werden soll, wählen Sie im Katalog oder in der Begriffsansicht Zur Klärung markieren. Mit Auswahl zur Klärung markieren können Sie im Katalog ausstehende Vorschläge und neue Eingaben gemeinsam markieren. Eine Begründung ist dafür nicht erforderlich.',
             ],
         ],
         'groups' => [
@@ -52,7 +53,8 @@ return [
             'action' => 'Validierung öffnen',
             'paragraphs' => [
                 'Vergleichen Sie unter Validierung die Referenz, den gültigen Wert und jeden Vorschlag. Validieren aktualisiert die Übersetzung und erstellt eine Revision. Ablehnen verlangt eine Begründung und lässt den gültigen Wert unverändert. Blockierende Fehler müssen vor der Validierung behoben werden.',
-                'Über die Auswahlfelder entscheiden Sie über die markierten Zeilen, höchstens 500 Vorschläge pro Vorgang. Die Validierung aller gefilterten Vorschläge erfasst auch nicht angezeigte Ergebnisse: prüfen Sie die Filter und die angegebene Anzahl und lesen Sie anschliessend den Bericht. Fehlerhafte oder konkurrierende Vorschläge für dieselbe Zelle werden ausgeschlossen.',
+                'Um ausstehende Vorschläge zur Klärung zu markieren, wählen Sie die Zeilen aus. Wählen Sie unter Entscheidung die Aktion Zur Klärung markieren, klicken Sie auf Senden und bestätigen Sie. Mit dem Filter Zur Klärung finden Sie diese Vorschläge und können sie nach der Prüfung validieren oder ablehnen.',
+                'Über die Auswahlfelder entscheiden Sie über die markierten Zeilen, höchstens 500 Vorschläge pro Vorgang. Die Validierung aller gefilterten Vorschläge erfasst auch nicht angezeigte Ergebnisse. Prüfen Sie die Filter und die angegebene Anzahl und lesen Sie anschliessend den Bericht. Vorschläge zur Klärung sowie fehlerhafte oder konkurrierende Vorschläge für dieselbe Zelle werden ausgeschlossen.',
                 'Sie validieren nicht Ihren eigenen Vorschlag. Nur die Verwaltung kann eine ausdrückliche Ausnahme beantragen, die im Protokoll aufgezeichnet wird.',
             ],
         ],

@@ -27,6 +27,7 @@ return [
                 'Inserisca il testo nella colonna Proposta o nella scheda del termine. Conservi esattamente le variabili del riferimento, poi utilizzi Proponi o Ctrl + Invio (⌘ + Invio su Mac). Per inviare più testi dal catalogo, selezioni le righe interessate e utilizzi Proponi nella barra di selezione.',
                 'Un testo non inviato non è registrato come proposta. Il browser avverte prima di lasciare una pagina contenente modifiche; invii i testi prima di cambiare pagina o lingua.',
                 'Se una proposta è già in attesa, apra i dettagli per esaminarla. La conferma del valore attuale non lo modifica e non sostituisce la convalida di una proposta.',
+                'Se una proposta richiede un esame più approfondito, utilizzi Segna da decidere nel catalogo o nella scheda del termine. Nel catalogo, Segna la selezione da decidere consente di trattare insieme proposte in attesa e nuovi testi. Non è richiesto alcun motivo.',
             ],
         ],
         'groups' => [
@@ -52,7 +53,8 @@ return [
             'action' => 'Apri la convalida',
             'paragraphs' => [
                 'In Convalida, confronti il riferimento, il valore in vigore e ogni proposta. Convalida aggiorna la traduzione e crea una revisione. Respingi richiede un motivo e lascia invariato il valore in vigore. Le anomalie bloccanti devono essere corrette prima della convalida.',
-                'Le caselle di selezione consentono di decidere sulle righe scelte, fino a 500 proposte per invio. La convalida di tutte le proposte filtrate include anche i risultati non visualizzati: verifichi i filtri e il numero indicato, poi consulti il rapporto. Le proposte non conformi o concorrenti per una stessa cella sono escluse.',
+                'Per contrassegnare proposte in attesa come Da decidere, selezioni le righe e scelga Segna da decidere in Decisione. Faccia clic su Invia e confermi. Usi il filtro Da decidere per ritrovare le proposte e convalidarle o respingerle dopo averle esaminate.',
+                'Le caselle di selezione consentono di decidere sulle righe scelte, fino a 500 proposte per invio. La convalida di tutte le proposte filtrate include anche i risultati non visualizzati. Verifichi i filtri e il numero indicato, poi consulti il rapporto. Le proposte da decidere, non conformi o concorrenti per una stessa cella sono escluse.',
                 'Non può convalidare la propria proposta. Solo il Gestore può richiedere una deroga esplicita, registrata nel giornale.',
             ],
         ],

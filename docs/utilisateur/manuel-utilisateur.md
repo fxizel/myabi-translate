@@ -154,7 +154,9 @@ Utilisez **À arbitrer** lorsqu’une proposition demande un examen particulier,
 
 Figure 5a — Demande d’arbitrage depuis une saisie du catalogue.
 
-Pour une proposition déjà enregistrée, cliquez sur **Arbitrer** dans sa ligne si l’action est affichée. Si plusieurs propositions existent, ouvrez la fiche et repérez la contribution par son attribut, sa langue et son texte dans **Propositions**, puis cliquez sur **Arbitrer**. Pour agir sur plusieurs lignes du catalogue, saisissez les nouvelles traductions à envoyer, cochez les lignes, cliquez sur **Arbitrer la sélection** et confirmez.
+Pour une proposition déjà enregistrée, cliquez sur **Arbitrer** dans sa ligne si l’action est affichée. Si plusieurs propositions existent, ouvrez la fiche et repérez la contribution par son attribut, sa langue et son texte dans **Propositions**, puis cliquez sur **Arbitrer**.
+
+Pour agir sur plusieurs lignes du catalogue, saisissez les nouvelles traductions à envoyer et cochez les lignes concernées. Vous pouvez aussi cocher les lignes qui affichent une proposition en attente et le bouton **Arbitrer**. Cliquez sur **Arbitrer la sélection** et confirmez pour traiter les nouvelles saisies et les propositions déjà enregistrées en un seul envoi.
 
 Vous pouvez utiliser **Corriger** avec vos droits habituels. La correction est historisée et la proposition reste **À arbitrer** jusqu’à sa validation ou son rejet.
 
@@ -223,6 +225,8 @@ Pour examiner une proposition individuellement, cliquez sur **Ouvrir**. Dans **P
 Un Validateur ne peut pas valider sa propre proposition. Le Gestionnaire dispose d’une case **Dérogation du Gestionnaire** pour ce cas.
 
 **Valider toutes les propositions filtrées** traite les propositions au statut **Proposée** comprises dans le périmètre annoncé, au-delà des lignes cochées. Examinez le bilan des exclusions.
+
+Pour demander un arbitrage sur plusieurs propositions en attente depuis **Validation**, cochez-les et choisissez **Arbitrer** dans **Décision**. Cliquez sur **Envoyer** et confirmez. Les propositions sélectionnées passent à **À arbitrer** sans motif.
 
 ### Traiter les propositions à arbitrer
 

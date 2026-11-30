@@ -27,6 +27,7 @@ return [
                 'Saisissez votre texte dans la colonne Proposition ou dans la fiche du terme. Conservez exactement les variables de la référence, puis utilisez Proposer ou Ctrl + Entrée (⌘ + Entrée sur Mac). Pour envoyer plusieurs saisies du catalogue, cochez les lignes concernées puis utilisez Proposer dans la barre de sélection.',
                 'Une saisie non envoyée n’est pas enregistrée comme proposition. Le navigateur avertit avant de quitter une page contenant des modifications ; envoyez vos saisies avant de changer de page ou de langue.',
                 'Si une proposition est déjà en attente, ouvrez les détails pour l’examiner. Une confirmation de la valeur actuelle ne la modifie pas et ne remplace pas la validation d’une proposition.',
+                'Pour soumettre une proposition à un examen particulier, utilisez Arbitrer dans le catalogue ou dans la fiche du terme. Dans le catalogue, Arbitrer la sélection permet de traiter ensemble des propositions en attente et de nouvelles saisies. Aucun motif n’est demandé.',
             ],
         ],
         'groups' => [
@@ -52,7 +53,8 @@ return [
             'action' => 'Ouvrir la validation',
             'paragraphs' => [
                 'Dans Validation, comparez la référence, la valeur en vigueur et chaque proposition. Valider met à jour la traduction et crée une révision. Rejeter exige un motif et laisse la valeur en vigueur inchangée. Les anomalies bloquantes doivent être corrigées avant validation.',
-                'La sélection par cases permet de décider sur les lignes choisies, jusqu’à 500 propositions par envoi. La validation de toutes les propositions filtrées porte aussi sur les résultats non affichés : vérifiez les filtres et le nombre annoncé, puis consultez le rapport. Les propositions non conformes ou concurrentes pour une même cellule sont exclues.',
+                'Pour demander un arbitrage sur plusieurs propositions en attente, cochez-les, choisissez Arbitrer dans Décision, cliquez sur Envoyer et confirmez. Utilisez le filtre À arbitrer pour les retrouver, puis validez-les ou rejetez-les après examen.',
+                'La sélection par cases permet de décider sur les lignes choisies, jusqu’à 500 propositions par envoi. La validation de toutes les propositions filtrées porte aussi sur les résultats non affichés. Vérifiez les filtres et le nombre annoncé, puis consultez le rapport. Les propositions à arbitrer, non conformes ou concurrentes pour une même cellule sont exclues.',
                 'Vous ne validez pas votre propre proposition. Seul le Gestionnaire peut demander une dérogation explicite, enregistrée dans le journal.',
             ],
         ],
