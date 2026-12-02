@@ -110,17 +110,17 @@ Le diagramme montre les dépendances de contenu. La génération d’une sortie 
 5. **Source et validation séparées.** Une modification de la référence lors d’un import récent conserve les valeurs validées et marque celles de l’attribut concerné « à revoir ». Leur confirmation lève ce marquage sans créer de révision supplémentaire.
 6. **Absence sans suppression.** L’absence d’un terme dans un nouvel import ne le supprime pas et ne le rend pas automatiquement obsolète.
 7. **Publication figée à sa construction.** La demande est mise en attente ; la construction capture les valeurs et révisions alors courantes. Une fois publiée, l’archive n’est plus reconstruite à partir des modifications ultérieures.
-8. **Sorties contrôlées.** L’export inclut tous les termes connus du type, depuis plusieurs sources si nécessaire, avec valeur validée ou repli importé. La publication inclut les termes au moins partiellement validés et laisse vides les cellules cibles sans validation. Une source technique manquante ou ambiguë bloque le fichier ; l’organisation ne filtre pas les termes.
+8. **Sorties contrôlées.** L’export inclut les termes connus du type, avec un filtre facultatif par groupes et plusieurs sources si nécessaire. Les cellules utilisent la valeur validée ou le repli importé. La publication inclut les termes au moins partiellement validés et laisse vides les cellules cibles sans validation. Une source technique manquante ou ambiguë bloque le fichier ; l’organisation ne filtre pas les termes.
 
 ### Export et publication
 
 | Propriété | Export simple | Publication |
 | --- | --- | --- |
 | Déclencheur | Formulaire Exports du Gestionnaire. | Formulaire Publications du Gestionnaire. |
-| Choix à l’écran | Type, version, organisation active. | Version, un ou plusieurs types, note facultative. |
-| Destinataires | Une organisation choisie. | Toutes les organisations actives par défaut dans le formulaire actuel. |
+| Choix à l’écran | Type, version et groupes facultatifs. | Version, un ou plusieurs types, note facultative. |
+| Destinataires | Téléchargement direct par le Gestionnaire. | Toutes les organisations actives par défaut dans le formulaire actuel. |
 | Résultat | Un CSV DEVCONF téléchargé. | Un ZIP par organisation contenant les CSV et les manifestes de catalogue et de révisions. |
-| Sélection | Tous les termes courants connus du type, sans restriction de provenance. | Termes ayant au moins une cellule cible validée, autres cellules cibles vides. |
+| Sélection | Termes courants du type dans les groupes choisis. Sans groupe sélectionné, tous les termes connus du type. | Termes ayant au moins une cellule cible validée, autres cellules cibles vides. |
 | Moment des valeurs | Génération de l’export. | Construction de la publication en arrière-plan. |
 | Conservation dans l’historique des publications | Aucune publication créée. | Publication numérotée, consultable et retirable avec motif. |
 | Accès au téléchargement | Gestionnaire. | Gestionnaire ou utilisateur de l’organisation destinataire. |

@@ -314,19 +314,20 @@ Examinez les erreurs bloquantes avant de poursuivre. **Rapport CSV** fournit le 
 
 ### Télécharger un export courant
 
-Objectif : obtenir le CSV DEVCONF actuel d’un type.
+Objectif : obtenir le CSV DEVCONF actuel d’un type, avec la possibilité de limiter l’export à des groupes de termes.
 
 Rôle requis : Gestionnaire.
 
 1. Ouvrez **Exports**.
 2. Choisissez **Type** et **Version myABI**.
-3. Cliquez sur **Télécharger le CSV**.
+3. Pour limiter l’export, ouvrez **Choisir les groupes**, puis cochez un ou plusieurs groupes. Vous pouvez sélectionner un groupe marqué **Archivé**.
+4. Vérifiez le nombre de termes à exporter et cliquez sur **Télécharger le CSV**.
 
-Résultat : un fichier contient les termes connus du type et toutes les langues.
+Le CSV contient toutes les langues des termes du type qui appartiennent aux groupes cochés. **Tout effacer** rétablit l’export de tous les termes du type, y compris ceux qui sont sans groupe. Si aucun terme ne correspond aux groupes choisis pour ce type, choisissez un autre groupe ou effacez la sélection.
 
-![Écran Exports avec le type mRic-js et une version courante sélectionnés](captures/10-export-csv.png)
+![Écran Exports avec deux groupes cochés et deux termes à exporter pour le type mRic-js](captures/10-export-csv.png)
 
-Figure 10 — Téléchargement du CSV courant.
+Figure 10 — Export du type mRic-js limité aux groupes Adresses et Courriers.
 
 L’export utilise les traductions validées et les valeurs importées de repli pour les cellules non validées. Il ne crée aucune publication.
 

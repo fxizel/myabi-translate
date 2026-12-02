@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Domain\Devconf\FormatRegistry;
 use App\Models\ImportBatch;
 use App\Models\MyabiVersion;
+use App\Models\TermGroup;
+use App\Services\DevconfExportService;
 use App\Services\SimpleExportService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -14,7 +16,7 @@ use Throwable;
 
 class ExportController extends Controller
 {
-    public function index()
+    public function index(Request $request, DevconfExportService $service)
     {
         $appliedVersions = ImportBatch::where('status', 'applied')->select('version_id');
         $latest = MyabiVersion::whereIn('id', clone $appliedVersions)->max('released_at');
@@ -24,6 +26,8 @@ class ExportController extends Controller
 
         return view('exports.index', [
             'types' => TermController::typeLabels(), 'versions' => $versions,
+            'groups' => TermGroup::visibleTo($request->user())->orderBy('title')->orderBy('id')->get(),
+            'termCounts' => $service->termCountsByTypeAndGroup(),
         ]);
     }
 
@@ -32,10 +36,17 @@ class ExportController extends Controller
         $parameters = $request->validate([
             'version_id' => ['required', 'integer', 'exists:myabi_versions,id'],
             'type' => ['required', 'string', Rule::in(array_keys(FormatRegistry::all()))],
+            'group_ids' => ['sometimes', 'array', 'list'],
+            'group_ids.*' => ['bail', 'required', 'integer', 'regex:/\A[1-9][0-9]*\z/', 'distinct'],
+        ], [
+            'group_ids.array' => __('ui.export_groups_invalid'),
+            'group_ids.list' => __('ui.export_groups_invalid'),
+            'group_ids.*' => __('ui.export_groups_invalid'),
         ]);
         $file = null;
         try {
-            $file = $service->prepare($request->user(), (int) $parameters['version_id'], $parameters['type']);
+            $groupIds = array_map('intval', $parameters['group_ids'] ?? []);
+            $file = $service->prepare($request->user(), (int) $parameters['version_id'], $parameters['type'], $groupIds);
             clearstatcache(true, $file['path']);
 
             return response()->download($file['path'], $file['filename'], [

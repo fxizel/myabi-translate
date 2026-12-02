@@ -14,6 +14,7 @@ use App\Models\Organisation;
 use App\Models\Proposal;
 use App\Models\Revision;
 use App\Models\Term;
+use App\Models\TermGroup;
 use App\Models\User;
 use App\Services\OperationLock;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -224,8 +225,8 @@ class ExportTest extends TestCase
     public function test_malformed_form_input_is_rejected_and_does_not_break_rendering(): void
     {
         $this->actingAs($this->manager)->from(route('exports.index'))->post(route('exports.download'), [
-            'version_id' => [$this->version->id], 'type' => ['mric'],
-        ])->assertRedirect(route('exports.index'))->assertSessionHasErrors(['version_id', 'type']);
+            'version_id' => [$this->version->id], 'type' => ['mric'], 'group_ids' => [['invalid']],
+        ])->assertRedirect(route('exports.index'))->assertSessionHasErrors(['version_id', 'type', 'group_ids.0']);
         $this->get(route('exports.index'))->assertOk();
         self::assertDatabaseMissing('audit_events', ['action' => 'export.downloaded']);
     }
@@ -362,6 +363,97 @@ class ExportTest extends TestCase
         self::assertSame([$first->id, $second->id], array_column($audit->after_values['sources'], 'import_id'));
     }
 
+    public function test_selected_groups_filter_current_terms_across_sources_and_include_archived_groups(): void
+    {
+        $addresses = $this->group('Adresses');
+        $letters = $this->group('Courriers', archived: true);
+        [$first, $firstTerm] = $this->source('mric');
+        [$second, $secondTerm] = $this->source('mric', $this->other->id);
+        $this->source('mric');
+        [, $historical] = $this->source('mric');
+        [, $otherType] = $this->source('server');
+        $firstTerm->update(['term_group_id' => $addresses->id]);
+        $secondTerm->update(['term_group_id' => $letters->id]);
+        $otherType->update(['term_group_id' => $letters->id]);
+        DB::table('terms')->where('id', $historical->id)->update([
+            'consolidated_into_id' => $firstTerm->id, 'term_group_id' => $addresses->id,
+        ]);
+
+        $this->actingAs($this->manager)->get(route('exports.index'))->assertOk()
+            ->assertSee('Courriers')->assertSee(__('campaigns.archived'))
+            ->assertViewHas('termCounts', fn ($counts) => $counts['mric'][0] === 1
+                && $counts['mric'][$addresses->id] === 1
+                && $counts['mric'][$letters->id] === 1
+                && $counts['server'][$letters->id] === 1);
+
+        $oneGroup = $this->download(groupIds: [$letters->id])->assertOk()->assertDownload($second->filename);
+        self::assertSame(file_get_contents($second->originalPath()), file_get_contents($oneGroup->baseResponse->getFile()->getPathname()));
+        $audit = AuditEvent::where('action', 'export.downloaded')->latest('id')->firstOrFail()->after_values;
+        self::assertSame([$letters->id], $audit['group_ids']);
+        self::assertSame([$second->id], array_column($audit['sources'], 'import_id'));
+
+        $bothGroups = $this->download(groupIds: [$letters->id, $addresses->id])->assertOk();
+        $secondRecords = iterator_to_array((new CsvReader)->records($second->originalPath()));
+        self::assertSame(file_get_contents($first->originalPath()).$secondRecords[1]->raw(),
+            file_get_contents($bothGroups->baseResponse->getFile()->getPathname()));
+        $audit = AuditEvent::where('action', 'export.downloaded')->latest('id')->firstOrFail()->after_values;
+        self::assertSame([$addresses->id, $letters->id], $audit['group_ids']);
+        self::assertSame([$first->id, $second->id], array_column($audit['sources'], 'import_id'));
+        self::assertSame(2, $audit['records']);
+        self::assertSame(2, $audit['coverage']['fr']['fallback']);
+
+        $full = $this->download(groupIds: [])->assertOk();
+        self::assertCount(4, iterator_to_array((new CsvReader)->records($full->baseResponse->getFile()->getPathname())));
+        self::assertDatabaseCount('publications', 0);
+    }
+
+    public function test_invalid_groups_are_rejected_and_an_empty_selection_for_the_type_creates_no_file(): void
+    {
+        $group = $this->group('Autre type');
+        $this->source('mric');
+        [, $otherType] = $this->source('server');
+        $otherType->update(['term_group_id' => $group->id]);
+        $this->actingAs($this->manager);
+
+        foreach ([
+            [$group->id, $group->id + 1],
+            ['invalid-index' => $group->id],
+            (string) $group->id,
+        ] as $invalidGroups) {
+            $this->postJson(route('exports.download'), $this->parameters() + ['group_ids' => $invalidGroups])
+                ->assertUnprocessable()->assertJsonValidationErrors('group_ids');
+        }
+        $this->postJson(route('exports.download'), $this->parameters() + ['group_ids' => [$group->id, (string) $group->id]])
+            ->assertUnprocessable()->assertJsonValidationErrors('group_ids.0');
+        $this->postJson(route('exports.download'), $this->parameters() + ['group_ids' => [true]])
+            ->assertUnprocessable()->assertJsonValidationErrors('group_ids.0');
+
+        $page = $this->from(route('exports.index'))
+            ->post(route('exports.download'), $this->parameters() + ['group_ids' => [$group->id]])
+            ->assertRedirect(route('exports.index'))->assertSessionHasErrors(['group_ids' => __('ui.export_no_terms')]);
+        $response = $this->get($page->headers->get('Location'))->assertOk();
+        self::assertMatchesRegularExpression('/name="group_ids\[\]" value="'.$group->id.'"[^>]+\bchecked\b/', $response->getContent());
+        self::assertDatabaseMissing('audit_events', ['action' => 'export.downloaded']);
+        $this->assertNoExportArtifacts();
+    }
+
+    public function test_groups_cannot_hide_a_collision_or_incomplete_provenance_outside_the_selected_group(): void
+    {
+        $selected = $this->group('Adresses');
+        $excluded = $this->group('Courriers');
+        [, $first] = $this->source('mric');
+        [, $second] = $this->source('mric');
+        $first->update(['term_group_id' => $selected->id]);
+        $second->update(['term_group_id' => $excluded->id]);
+
+        DB::table('terms')->where('id', $second->id)->update(['key' => json_encode($first->key, JSON_THROW_ON_ERROR)]);
+        $this->assertBlocked('source', 'publication_collision', [$selected->id]);
+
+        DB::table('terms')->where('id', $second->id)->update(['key' => json_encode($second->key, JSON_THROW_ON_ERROR)]);
+        DB::table('revisions')->where('term_id', $second->id)->update(['source_offset' => 0]);
+        $this->assertBlocked('source', 'publication_identity_mismatch', [$selected->id]);
+    }
+
     public function test_null_historical_validated_cell_uses_the_imported_fallback(): void
     {
         [$source] = $this->source('mric', validated: ['label' => ['fr' => null]]);
@@ -431,9 +523,9 @@ class ExportTest extends TestCase
         $this->assertBlocked('version_id', 'publication_old_version');
     }
 
-    private function assertBlocked(string $field, string $key): void
+    private function assertBlocked(string $field, string $key, array $groupIds = []): void
     {
-        $response = $this->actingAs($this->manager)->postJson(route('exports.download'), $this->parameters())
+        $response = $this->actingAs($this->manager)->postJson(route('exports.download'), $this->parameters() + ['group_ids' => $groupIds])
             ->assertUnprocessable()->assertJsonValidationErrors($field);
         self::assertStringContainsString(__('ui.'.$key), implode(' ', $response->json('errors.'.$field)));
         self::assertDatabaseMissing('audit_events', ['action' => 'export.downloaded']);
@@ -447,9 +539,14 @@ class ExportTest extends TestCase
         self::assertSame([], is_dir($path) ? File::allFiles($path) : []);
     }
 
-    private function download(string $type = 'mric'): TestResponse
+    private function download(string $type = 'mric', ?array $groupIds = null): TestResponse
     {
-        return $this->actingAs($this->manager)->post(route('exports.download'), $this->parameters($type));
+        $parameters = $this->parameters($type);
+        if ($groupIds !== null) {
+            $parameters['group_ids'] = $groupIds;
+        }
+
+        return $this->actingAs($this->manager)->post(route('exports.download'), $parameters);
     }
 
     private function parameters(string $type = 'mric'): array
@@ -461,6 +558,12 @@ class ExportTest extends TestCase
     {
         return User::create(['name' => ucfirst($role), 'email' => bin2hex(random_bytes(5)).'@example.test', 'password' => 'Long-test-password-123',
             'roles' => [$role], 'languages' => ['fr'], 'organization_id' => $this->organization->id, 'active' => true]);
+    }
+
+    private function group(string $title, bool $archived = false): TermGroup
+    {
+        return TermGroup::create(['title' => $title, 'organization_id' => $this->other->id,
+            'created_by' => $this->manager->id, 'updated_by' => $this->manager->id, 'archived_at' => $archived ? now() : null]);
     }
 
     /** Extend an isolated synthetic original and its provenance with batched inserts. */

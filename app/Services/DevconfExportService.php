@@ -11,6 +11,7 @@ use App\Models\ImportBatch;
 use App\Models\MyabiVersion;
 use App\Models\Organisation;
 use Generator;
+use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -35,10 +36,27 @@ class DevconfExportService
         }
     }
 
-    /** Plans retain source metadata only. Catalogue rows are read in batches. */
-    public function plan(string $type, bool $publication = false): array
+    public function termCountsByTypeAndGroup(): array
+    {
+        $rows = $this->catalogueTerms()->select('type', 'term_group_id')
+            ->selectRaw('COUNT(*) AS terms_count')->groupBy('type', 'term_group_id')->get();
+        $counts = [];
+        foreach ($rows as $row) {
+            $counts[$row->type][$row->term_group_id ?? 0] = (int) $row->terms_count;
+        }
+
+        return $counts;
+    }
+
+    /**
+     * Plans retain source metadata only. Catalogue rows are read in batches.
+     *
+     * @param list<int> $groupIds
+     */
+    public function plan(string $type, bool $publication = false, array $groupIds = []): array
     {
         $format = FormatRegistry::get($type);
+        $selectedGroups = array_fill_keys($groupIds, true);
         $sources = [];
         $eligibleSources = [];
         $streams = [];
@@ -71,6 +89,10 @@ class DevconfExportService
                 }
                 $sources[$sourceId] = $this->checkedSource($source, $format);
             }
+            // Group selection cannot hide a collision or an invalid source in the type.
+            if ($selectedGroups !== [] && ! isset($selectedGroups[$term->term_group_id ?? 0])) {
+                continue;
+            }
             if ($publication) {
                 $record = $this->sourceRecord($term, $sources[$sourceId]['import'], $reader, $streams);
                 if (! $this->hasTargetValidation($validated, $format, $record->associative($format->headers))) {
@@ -88,6 +110,9 @@ class DevconfExportService
                 }
             }
         }
+        if ($selectedGroups !== [] && $count === 0) {
+            $this->block('group_ids', 'export_no_terms');
+        }
         $selectedSources = array_intersect_key($sources, $eligibleSources);
         if ($selectedSources === []) {
             $source = ImportBatch::where('type', $type)->where('status', 'applied')->orderBy('id')->first();
@@ -99,7 +124,7 @@ class DevconfExportService
         }
         ksort($selectedSources, SORT_NUMERIC);
 
-        return ['type' => $type, 'publication' => $publication, 'sources' => $sources,
+        return ['type' => $type, 'publication' => $publication, 'sources' => $sources, 'selected_groups' => $selectedGroups,
             'used_sources' => array_keys($selectedSources),
             'header' => reset($selectedSources)['header'], 'records' => $count, 'source_bytes' => $rowBytes + $replacementBytes];
     }
@@ -108,6 +133,7 @@ class DevconfExportService
     public function records(array $plan, $manifest, array &$coverage, int &$count): Generator
     {
         $format = FormatRegistry::get($plan['type']);
+        $selectedGroups = $plan['selected_groups'];
         $reader = new CsvReader;
         $streams = [];
         $written = 0;
@@ -124,6 +150,9 @@ class DevconfExportService
                 $this->block('source', 'publication_identity_mismatch');
             }
             $record = $this->sourceRecord($term, $source, $reader, $streams);
+            if ($selectedGroups !== [] && ! isset($selectedGroups[$term->term_group_id ?? 0])) {
+                continue;
+            }
             $row = $record->associative($format->headers);
             if ($plan['publication'] && ! $this->hasTargetValidation($validated, $format, $row)) {
                 continue;
@@ -185,14 +214,19 @@ class DevconfExportService
         }, $plan['used_sources']);
     }
 
-    private function terms(string $type)
+    private function catalogueTerms(): Builder
     {
-        return DB::table('terms')->leftJoin('revisions', function ($join) {
+        return DB::table('terms')->whereNull('terms.consolidated_into_id');
+    }
+
+    private function terms(string $type): Builder
+    {
+        return $this->catalogueTerms()->leftJoin('revisions', function ($join) {
             $join->on('revisions.term_id', '=', 'terms.id')->on('revisions.number', '=', 'terms.revision_no');
         })->leftJoin('import_rows', function ($join) {
             $join->on('import_rows.import_id', '=', 'revisions.source_import_id')->on('import_rows.offset', '=', 'revisions.source_offset');
-        })->where('terms.type', $type)->whereNull('terms.consolidated_into_id')
-            ->select(['terms.id', 'terms.key as term_key', 'terms.validated as term_validated', 'terms.review_needed', 'terms.revision_no',
+        })->where('terms.type', $type)
+            ->select(['terms.id', 'terms.term_group_id', 'terms.key as term_key', 'terms.validated as term_validated', 'terms.review_needed', 'terms.revision_no',
                 'revisions.id as revision_id', 'revisions.validated', 'revisions.metadata',
                 'revisions.source_import_id', 'revisions.source_offset', 'revisions.source_length', 'import_rows.record_number',
                 'import_rows.term_id as presence_term_id', 'import_rows.length as presence_length', 'import_rows.collision']);

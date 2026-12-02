@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Domain\Devconf\FormatRegistry;
 use App\Domain\Devconf\RawExporter;
 use App\Models\MyabiVersion;
+use App\Models\TermGroup;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -19,19 +20,28 @@ class SimpleExportService
         private OperationLock $lock,
     ) {}
 
-    /** Build a complete private CSV before sending any bytes to the client. */
-    public function prepare(User $user, int $versionId, string $type): array
+    /**
+     * Build a complete private CSV before sending any bytes to the client.
+     *
+     * @param list<int> $groupIds
+     */
+    public function prepare(User $user, int $versionId, string $type, array $groupIds = []): array
     {
         abort_unless($user->canManage() && $user->isLoginAllowed(), 403);
 
-        return $this->lock->run(function () use ($user, $versionId, $type) {
+        sort($groupIds, SORT_NUMERIC);
+
+        return $this->lock->run(function () use ($user, $versionId, $type, $groupIds) {
             $path = null;
             try {
-                return DB::transaction(function () use ($user, $versionId, $type, &$path) {
+                return DB::transaction(function () use ($user, $versionId, $type, $groupIds, &$path) {
                     $version = MyabiVersion::findOrFail($versionId);
                     $this->exports->assertCurrentVersion($version);
+                    if ($groupIds !== [] && TermGroup::visibleTo($user)->whereKey($groupIds)->count() !== count($groupIds)) {
+                        throw ValidationException::withMessages(['group_ids' => __('ui.export_groups_invalid')]);
+                    }
                     $format = FormatRegistry::get($type);
-                    $plan = $this->exports->plan($type);
+                    $plan = $this->exports->plan($type, groupIds: $groupIds);
                     $permissions = new PrivateStoragePermissions;
                     $directory = storage_path('app/private/exports');
                     $permissions->ensureDirectory($directory);
@@ -53,6 +63,7 @@ class SimpleExportService
                     }
                     $this->audit->record('export.downloaded', $version, [], [
                         'version_id' => $versionId, 'type' => $type,
+                        ...($groupIds === [] ? [] : ['group_ids' => $groupIds]),
                         'sources' => $this->exports->sourceManifest($plan),
                         'sha256' => $result['sha256'], 'records' => $result['records'],
                         'format_version' => $result['format_version'], 'coverage' => $coverage,
