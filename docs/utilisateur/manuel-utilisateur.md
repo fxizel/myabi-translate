@@ -2,7 +2,7 @@
 
 myabi-translate permet de rechercher les termes myABI, de proposer des traductions et de suivre leur validation. Les termes et les traductions validées sont communs aux organisations. Votre organisation identifie votre contribution et les publications qui vous sont destinées.
 
-Les captures utilisent uniquement des données fictives. Le même exemple accompagne les parcours : les commandes d’ouverture, d’enregistrement, de fermeture et d’aide d’un dossier.
+Les captures utilisent uniquement des données fictives. Les parcours de traduction suivent les commandes d’ouverture, d’enregistrement, de fermeture et d’aide d’un dossier.
 
 ## 1. Se connecter et comprendre les rôles
 
@@ -40,17 +40,17 @@ Objectif : retrouver les termes utiles dans la langue cible choisie.
 
 1. Ouvrez **Traductions**.
 2. Sélectionnez **Français**, **Italien**, **Allemand** ou **Anglais** dans la barre des langues.
-3. Saisissez une clé ou un texte, par exemple « dossier ».
+3. Laissez **Contient** sélectionné dans le menu à côté du champ et saisissez une clé ou un texte, par exemple « dossier ».
 4. Choisissez les filtres utiles : **Type**, **Version myABI**, **État**, **Groupe de termes** ou **Campagne**.
 5. Cliquez sur **Filtrer**.
 
-Résultat : le tableau affiche les termes correspondant aux critères.
+Le tableau affiche les termes correspondant aux critères.
 
-![Catalogue filtré sur le mot dossier, le type mRic-js et l’état À traduire](captures/02-catalogue-recherche.png)
+![Catalogue filtré sur le mot dossier en mode Contient, avec le type mRic-js et l’état À traduire](captures/02-catalogue-recherche.png)
 
 Figure 2 — Recherche dans le catalogue commun.
 
-**Sans groupe** retrouve les termes non classés. **Filtres complémentaires** donne accès au contexte et aux options de recherche. **Réinitialiser** efface les critères et conserve la langue cible.
+**Sans groupe** retrouve les termes non classés. **Filtres complémentaires** donne accès au contexte, au tri et au nombre de résultats par page. **Réinitialiser** efface les critères, rétablit **Contient** et conserve la langue cible.
 
 La langue cible est indépendante de la langue de l’interface. Vous pouvez travailler en italien avec des menus français.
 
@@ -58,9 +58,16 @@ Dans **Groupes de termes**, ouvrez un groupe et choisissez une langue. La colonn
 
 ### Chercher au début d’un champ
 
-Dans le menu à côté du champ de recherche, sélectionnez **Commence par**, saisissez par exemple `730 /`, puis cliquez sur **Filtrer**. Ce mode cherche au début de la **Clé myABI**, de la **Référence allemande** affichée ou de la **Valeur en vigueur** dans la langue cible. Le début trouvé est surligné.
+![Catalogue en mode Commence par avec le préfixe 730 / surligné dans la clé du seul résultat](captures/02a-recherche-commence-par.png)
 
-Les espaces et signes saisis sont pris en compte. **Contient** cherche le texte à n’importe quelle position. **Début de clé**, dans le groupe **Avancé** du menu, limite la recherche au début de la clé myABI.
+Figure 2a — Résultat d’une recherche par préfixe.
+
+1. Sélectionnez **Commence par** dans le menu à côté du champ de recherche.
+2. Saisissez par exemple `730 /`, puis cliquez sur **Filtrer**.
+
+Le filtre cherche au début de la **Clé myABI**, de la **Référence allemande** affichée ou de la **Valeur en vigueur** dans la langue cible. Il respecte les espaces et les signes saisis et surligne le début trouvé.
+
+Pour retrouver aussi une clé comme `01X / T000730 / 100 / X000123`, sélectionnez **Contient**. Le mode **Début de clé**, dans le groupe **Avancé** du menu, limite la recherche au début de la clé myABI.
 
 ### Suivre l’état d’un terme
 
@@ -83,7 +90,7 @@ La recherche porte sur les références identifiées comme allemandes, les valeu
 
 Les correspondances habituelles apparaissent d'abord, puis les résultats proches par pertinence. Chaque terme compte une seule fois. Le badge **Approximative**, l'origine et le surlignage expliquent le résultat ; ils ne changent aucun état de validation. Si le texte se trouve dans un autre champ ou une autre proposition, la ligne conserve ses valeurs habituelles et ajoute un extrait nommé. **Voir la correspondance** ouvre le champ ou la proposition concernée.
 
-L’élargissement commence à trois caractères hors espaces. Les guillemets imposent l’expression exacte. Par exemple, `"dosier"` retrouve l’orthographe saisie. Le mode **Contient** est sélectionné à la première ouverture et après **Réinitialiser**, qui conserve la langue cible.
+L’élargissement commence à trois caractères hors espaces. Les guillemets imposent l’expression exacte. Par exemple, `"dosier"` retrouve l’orthographe saisie.
 
 Si le délai est dépassé ou si l'index est indisponible, un message indique que seuls les résultats habituels du périmètre demandé sont affichés. Une modification confirmée reste enregistrée même si elle suspend l'approximatif ; le Gestionnaire doit alors faire réparer l'index. Si la recherche ne peut établir une liste complète, elle demande de préciser les filtres plutôt que d'afficher un total incomplet.
 
