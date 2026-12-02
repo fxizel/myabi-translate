@@ -197,6 +197,12 @@ Les sauvegardes cohérentes existantes incluent automatiquement le dossier priv�
 
 La commande ponctuelle `php artisan proposals:screenshots:prune` contrôle les références sans supprimer ; `--apply` retire les seuls orphelins reconnus de plus de 24 heures sous verrou exclusif. Aucune capture référencée n’est purgée. Voir le [contrat des captures](../technique/captures-propositions.md).
 
+## Préparer le filtre Commence par
+
+Après la migration, exécuter `php artisan referentiel:prepare-prefixes` depuis la version active ou le service CLI pour renseigner la référence principale des termes existants. La commande lit les originaux privés par lots sous le verrou exclusif des opérations. En cas d’interruption, la relancer après correction de la cause. Elle reprend les références encore manquantes. Les imports suivants renseignent la référence lors de la création du terme et à chaque changement de sa source.
+
+Dans **Traductions**, lancer une recherche **Commence par** avec un préfixe connu pour vérifier la mise en service. Si une référence manque dans le périmètre filtré, le mode signale son indisponibilité. **Contient** permet de poursuivre la recherche pendant la préparation.
+
 ## Index du catalogue et recherche approximative
 
 Après sauvegarde cohérente et migration, exécuter `php artisan referentiel:catalogue-search-rebuild`. La commande initialise les références DE et prépare l'index par lots de 200 termes sous le verrou exclusif existant. Les écritures métier sont suspendues pendant ce traitement ponctuel ; la recherche habituelle reste accessible. Ne pas exposer un index en construction comme prêt.

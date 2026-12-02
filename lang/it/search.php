@@ -2,9 +2,17 @@
 
 return [
     'option' => 'Ricerca approssimativa',
+    'contains' => 'Contiene',
+    'starts_with' => 'Inizia con',
+    'approximate' => 'Approssimativa',
+    'advanced' => 'Avanzato',
+    'starts_with_help' => 'Cerca all’inizio della chiave myABI, del riferimento visualizzato o del valore in vigore nella lingua di destinazione.',
+    'key_prefix_help' => 'Cerca all’inizio della chiave myABI.',
+    'regex_help' => 'Cerca con un’espressione regolare.',
+    'prefix_not_prepared' => 'La ricerca «Inizia con» è temporaneamente indisponibile in questo ambito. Selezionare «Contiene» per continuare.',
     'relevance' => 'Pertinenza',
     'help' => 'Riferimento DE, valori in vigore e proposte in attesa nella lingua di destinazione. Errori di battitura e diciture simili.',
-    'usual_help' => 'Ricerca abituale. Attivare la ricerca approssimativa per trovare testi simili.',
+    'usual_help' => 'Cerca il testo digitato in qualsiasi posizione nei termini. Selezionare «Approssimativa» per trovare testi simili.',
     'short_help' => 'Ricerca approssimativa da 3 caratteri, esclusi gli spazi. Solo corrispondenze abituali per questa ricerca.',
     'quoted_help' => 'Le virgolette impongono l’espressione esatta, senza ricerca approssimativa.',
     'summary' => ':usual corrispondenze abituali · :approximate approssimative · Ordine di pertinenza',

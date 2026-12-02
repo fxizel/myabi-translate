@@ -13,6 +13,7 @@ use App\Models\TermGroup;
 use App\Models\TermState;
 use App\Models\TranslationCampaign;
 use App\Services\CatalogueSearch\ListUnavailable;
+use App\Services\CatalogueSearch\PrefixSearch;
 use App\Services\CatalogueSearch\Search;
 use App\Services\SourceRecord;
 use Illuminate\Database\Query\Builder as QueryBuilder;
@@ -64,29 +65,31 @@ class TermController extends Controller
             $requestStarted = min($requestStarted, (float) $frontStarted);
         }
         $started = hrtime(true) / 1e9 - max(0, $now - $requestStarted);
-        if ($request->boolean('approximate') && $request->query('search_mode', 'text') === 'text' && DB::transactionLevel() === 0) {
-            return app(Search::class)->snapshot(fn () => $this->index($request));
-        }
         $data = $request->validate(['type' => 'nullable|in:'.implode(',', array_keys(FormatRegistry::all())), 'language' => 'nullable|in:de,fr,it,en', 'q' => 'nullable|string|max:250',
             'version_id' => 'nullable|integer|exists:myabi_versions,id', 'context' => 'nullable|string|max:255', 'per_page' => 'nullable|integer|min:10|max:100',
-            'state' => 'nullable|in:missing,pending,arbitration,validated,published,review,obsolete', 'sort' => 'nullable|in:key,updated,created', 'search_mode' => 'nullable|in:text,prefix,regex', 'group_id' => ['nullable', 'regex:/^(none|[1-9][0-9]*)$/'],
+            'state' => 'nullable|in:missing,pending,arbitration,validated,published,review,obsolete', 'sort' => 'nullable|in:key,updated,created', 'search_mode' => 'nullable|in:text,text_prefix,approximate,prefix,regex', 'group_id' => ['nullable', 'regex:/^(none|[1-9][0-9]*)$/'],
             'campaign_id' => 'nullable|integer|exists:translation_campaigns,id', 'approximate' => 'nullable|boolean']);
         $language = $data['language'] ?? 'fr';
         $state = $data['state'] ?? null;
         $mode = $data['search_mode'] ?? 'text';
-        $approximate = ($data['approximate'] ?? false) && $mode === 'text';
+        if ($mode === 'text' && ($data['approximate'] ?? false)) {
+            $mode = 'approximate';
+        }
+        $approximate = $mode === 'approximate';
         $text = $data['q'] ?? '';
+        $hasQuery = $request->filled('q');
+        $prefixQuery = $mode === 'text_prefix' && $hasQuery ? $text : '';
         $quoted = str_starts_with($text, '"') && str_ends_with($text, '"');
         $literal = $quoted ? substr($text, 1, -1) : $text;
         $probeLimit = (int) config('catalogue-search.text_probe_limit');
-        $probeText = $probeLimit > 0 && ! $approximate && $mode === 'text' && mb_strlen($literal) >= 3
+        $probeText = $probeLimit > 0 && $mode === 'text' && mb_strlen($literal) >= 3
             && DB::getDriverName() === 'mariadb'
             && ! $request->anyFilled(['context', 'group_id', 'campaign_id', 'type', 'version_id', 'state']);
-        if (($probeText || in_array($state, Proposal::OPEN_STATUSES, true) || ($mode === 'text' && $request->filled('q'))) && DB::transactionLevel() === 0) {
+        if (($approximate || in_array($state, Proposal::OPEN_STATUSES, true) || ($hasQuery && in_array($mode, ['text', 'text_prefix'], true))) && DB::transactionLevel() === 0) {
             return app(Search::class)->snapshot(fn () => $this->index($request));
         }
         $searchInfo = null;
-        $searchError = false;
+        $searchErrorMessage = null;
         $textIds = null;
         $query = Term::visibleTo($request->user())->with('sourceImport', 'lastPublication');
         if (($data['group_id'] ?? '') === 'none') {
@@ -107,7 +110,7 @@ class TermController extends Controller
         if ($request->filled('context')) {
             $query->where('context', $data['context']);
         }
-        if ($request->filled('q') && ! $approximate) {
+        if ($hasQuery && ! $approximate && $mode !== 'text_prefix') {
             if ($mode === 'regex') {
                 abort_unless($request->user()->canManage(), 403);
                 if (! in_array(DB::getDriverName(), ['mariadb', 'mysql'])) {
@@ -143,18 +146,28 @@ class TermController extends Controller
         if (in_array($state, ['missing', 'validated', 'review', 'published', 'obsolete'])) {
             $query->whereIn('id', TermState::matchingState($state, $language, $request->filled('version_id') ? (int) $data['version_id'] : null)->select('id'));
         }
+        if ($prefixQuery !== '') {
+            $prefixSearch = app(PrefixSearch::class);
+            if ($prefixSearch->hasUnpreparedReferences($query)) {
+                $searchErrorMessage = 'prefix_not_prepared';
+            } else {
+                $prefixSearch->apply($query, $prefixQuery, $language);
+            }
+        }
         $sort = match ($data['sort'] ?? 'updated') {
             'key' => 'label','created' => 'created_at',default => 'updated_at'
         };
         $perPage = (int) ($data['per_page'] ?? 25);
         $page = LengthAwarePaginator::resolveCurrentPage();
-        if ($approximate && $request->filled('q')) {
+        if ($searchErrorMessage !== null) {
+            $ids = $typeCounts = collect();
+        } elseif ($approximate && $hasQuery) {
             try {
                 $searchInfo = app(Search::class)->search($query, $data, $page, $started);
                 $ids = $searchInfo['ids'];
                 $typeCounts = $searchInfo['typeCounts'];
             } catch (ListUnavailable) {
-                $searchError = true;
+                $searchErrorMessage = 'baseline_unavailable';
                 $ids = $typeCounts = collect();
             }
         } elseif ($textIds?->isEmpty()) {
@@ -172,7 +185,7 @@ class TermController extends Controller
             // Select only this page's IDs first so the date/id index covers the
             // ordered scan; hydrate at most 100 large rows after SQL filtering.
             $pageQuery = (clone $query)->withoutEagerLoads()->select('id');
-            if ($textIds === null && in_array(DB::getDriverName(), ['mariadb', 'mysql']) && $sort !== 'label' && ! $request->filled('context') && ! $request->filled('group_id') && ! $request->filled('campaign_id') && $mode !== 'prefix') {
+            if ($textIds === null && in_array(DB::getDriverName(), ['mariadb', 'mysql']) && $sort !== 'label' && ! $request->filled('context') && ! $request->filled('group_id') && ! $request->filled('campaign_id') && ! in_array($mode, ['prefix', 'text_prefix'], true)) {
                 // Keep the ordered catalogue page on its covering date/id index.
                 $pageQuery->forceIndex($sort === 'created_at' ? 'terms_created_page_index' : 'terms_updated_page_index');
             }
@@ -215,9 +228,10 @@ class TermController extends Controller
         $filterCampaigns = TranslationCampaign::visibleTo($request->user())->orderBy('title')->get();
         $compositionCampaigns = $request->user()->canManage() ? $filterCampaigns->whereNull('archived_at')->whereIn('status', ['todo', 'in_progress']) : collect();
 
-        $view = view('terms.index', [...self::filters(), ...compact('terms', 'language', 'typeCounts', 'groups', 'filterCampaigns', 'compositionCampaigns', 'approximate', 'searchInfo', 'searchError')]);
+        $view = view('terms.index', [...self::filters(), ...compact('terms', 'language', 'typeCounts', 'groups', 'filterCampaigns', 'compositionCampaigns', 'mode', 'prefixQuery', 'approximate', 'searchInfo', 'searchErrorMessage'),
+            'searchError' => $searchErrorMessage !== null]);
 
-        return $searchError ? response($view, 503) : $view;
+        return $searchErrorMessage !== null ? response($view, 503) : $view;
     }
 
     private function probeTextIds(QueryBuilder $matches, int $limit): ?Collection

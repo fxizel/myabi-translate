@@ -116,6 +116,7 @@ class CatalogueApproximateSearchTest extends TestCase
         self::assertSame([$phrase->id], $this->find('"ouvrir dossier"')->assertOk()->viewData('terms')->pluck('id')->all());
         self::assertSame(0, $this->find('"dosier"')->assertOk()->viewData('terms')->total());
         self::assertSame('exact_only', $this->find('do')->assertOk()->viewData('searchInfo')['status']);
+        self::assertSame('exact_only', $this->get('/terms?search_mode=approximate&q=do')->assertOk()->viewData('searchInfo')['status']);
         self::assertSame(3, $this->get('/terms?q=ouvrir')->assertOk()->viewData('terms')->total());
         self::assertNull($this->get('/terms?approximate=1&search_mode=prefix&q=key')->assertOk()->viewData('searchInfo'));
         $this->get('/terms?approximate=1&search_mode=regex&q=dossier')->assertForbidden();

@@ -5,7 +5,7 @@
 @include('partials.languages')
 @include('partials.term-filters')
 @if($searchError ?? false)
-<p class="notice warning" role="alert" data-search-error>{{ __('search.baseline_unavailable') }}</p>
+<p class="notice warning" role="alert" data-search-error>{{ __('search.'.$searchErrorMessage) }}</p>
 @else
 @if($searchInfo)
 <p class="notice @if(in_array($searchInfo['status'], ['timeout','unavailable'])) warning @endif" role="status" aria-live="polite" data-search-state="{{ $searchInfo['status'] }}" data-usual-count="{{ $searchInfo['usualCount'] }}" data-approximate-count="{{ $searchInfo['approximateCount'] }}">@if($searchInfo['status'] !== 'complete'){{ __('search.counts', ['usual' => $searchInfo['usualCount'], 'approximate' => $searchInfo['approximateCount']]) }}. @endif{{ $searchInfo['status'] === 'complete' ? __('search.summary', ['usual' => $searchInfo['usualCount'], 'approximate' => $searchInfo['approximateCount']]) : __('search.'.$searchInfo['status']) }}</p>
@@ -49,6 +49,7 @@
 @include('partials.sortable-heading', ['columnIndex'=>5, 'columnName'=>'state', 'label'=>__('ui.state')])
 @include('partials.sortable-heading', ['columnIndex'=>6, 'columnName'=>'group', 'label'=>__('campaigns.group')])
 </tr></thead><tbody>
+@php($prefixSearch = app(\App\Services\CatalogueSearch\PrefixSearch::class))
 @forelse($terms as $term)
 @php($display = $term->attributesForDisplay())
 @php($hasPending = $term->pending_count > 0)
@@ -57,14 +58,15 @@
 @php($firstAttribute = $term->display_attribute)
 @php($match = $searchInfo['matches'][$term->id] ?? null)
 @php($highlight = app(\App\Services\CatalogueSearch\Profile::class))
+@php($reference = $display[$firstAttribute]['reference'] ?? '—')
 @php($restoredSingle = old('term_id') == $term->id && old('attribute') === $firstAttribute && old('language') === $language && !old('proposal_id') && !old('supersedes_id') && \Illuminate\Support\Arr::has(session()->getOldInput(), 'value'))
 @php($restoredBulk = old('rows.'.$term->id.'.attribute') === $firstAttribute && old('rows.'.$term->id.'.language') === $language && \Illuminate\Support\Arr::has(session()->getOldInput(), 'rows.'.$term->id.'.value'))
 @php($restoredValue = $restoredSingle ? old('value','') : ($restoredBulk ? old('rows.'.$term->id.'.value','') : ''))
 <tr data-catalogue-result-id="{{ $term->id }}">
     <td class="checkbox-cell">@if(($canManage ?? false) || $canPropose || $canArbitrate)<input type="checkbox" form="bulk-terms" name="term_ids[]" value="{{ $term->id }}" data-select-item data-term-id="{{ $term->id }}" data-proposal-eligible="{{ $canPropose ? '1' : '0' }}" @if($canArbitrate) data-arbitration-id="{{ $term->pending_id }}" data-arbitration-version="{{ $term->pending_version }}" @endif @checked(in_array($term->id, (array) old('term_ids', [])) || old('rows.'.$term->id.'.selected')) aria-label="{{ __('ui.select_item') }} {{ $term->label }}">@endif</td>
-    <td data-column="key" data-sort-value="{{ $term->label }}"><a class="key" href="{{ url('terms/'.$term->id) }}?language={{ $language }}">{{ $term->label }}</a><span class="cell-caption">{{ $types[$term->type] ?? $term->type }}</span></td>
-    <td data-sort-value="{{ data_get($display, $firstAttribute.'.reference', '') }}"><span class="cell-caption">{{ \Illuminate\Support\Facades\Lang::has('catalogue.attributes.'.$firstAttribute) ? __('catalogue.attributes.'.$firstAttribute) : $firstAttribute }}</span><a class="source-text" href="{{ url('terms/'.$term->id) }}?language={{ $language }}#translation-0">{{ $match && $match['origin'] === 'reference' && $match['attribute'] === $firstAttribute ? $highlight->highlight(data_get($display, $firstAttribute.'.reference', '—'), $match['ranges']) : data_get($display, $firstAttribute.'.reference', '—') }}</a>@if($term->context)<span class="cell-caption">{{ $term->context }}</span>@endif @include('partials.catalogue-match', ['matchOrigin' => 'reference'])</td>
-    <td data-sort-value="{{ $term->current_value ?? '' }}"><div class="translation-text">@if($term->current_value !== null && $term->current_value !== ''){{ $match && $match['origin'] === 'current' && $match['attribute'] === $firstAttribute ? $highlight->highlight($term->current_value, $match['ranges']) : $term->current_value }}@else<span class="empty-value">{{ __('ui.no_translation') }}</span>@endif</div>@include('partials.catalogue-match', ['matchOrigin' => 'current'])</td>
+    <td data-column="key" data-sort-value="{{ $term->label }}"><a class="key" href="{{ url('terms/'.$term->id) }}?language={{ $language }}">{{ $prefixSearch->highlight($term->label, $prefixQuery, $highlight) }}</a><span class="cell-caption">{{ $types[$term->type] ?? $term->type }}</span></td>
+    <td data-sort-value="{{ $display[$firstAttribute]['reference'] ?? '' }}"><span class="cell-caption">{{ \Illuminate\Support\Facades\Lang::has('catalogue.attributes.'.$firstAttribute) ? __('catalogue.attributes.'.$firstAttribute) : $firstAttribute }}</span><a class="source-text" href="{{ url('terms/'.$term->id) }}?language={{ $language }}#translation-0">{{ $match && $match['origin'] === 'reference' && $match['attribute'] === $firstAttribute ? $highlight->highlight($reference, $match['ranges']) : $prefixSearch->highlight($reference, $prefixQuery, $highlight) }}</a>@if($term->context)<span class="cell-caption">{{ $term->context }}</span>@endif @include('partials.catalogue-match', ['matchOrigin' => 'reference'])</td>
+    <td data-sort-value="{{ $term->current_value ?? '' }}"><div class="translation-text">@if($term->current_value !== null && $term->current_value !== ''){{ $match && $match['origin'] === 'current' && $match['attribute'] === $firstAttribute ? $highlight->highlight($term->current_value, $match['ranges']) : $prefixSearch->highlight($term->current_value, $prefixQuery, $highlight) }}@else<span class="empty-value">{{ __('ui.no_translation') }}</span>@endif</div>@include('partials.catalogue-match', ['matchOrigin' => 'current'])</td>
     <td data-sort-value="{{ $term->pending_value ?? '' }}">
         @if($hasPending)<div class="translation-text">{{ $match && $match['origin'] === 'proposal' && (int) $match['proposal_id'] === (int) $term->pending_id ? $highlight->highlight($term->pending_value, $match['ranges']) : $term->pending_value }}</div><span class="cell-caption">{{ trans_choice('catalogue.pending_count', $term->pending_count, ['count'=>$term->pending_count]) }}@if($term->pending_count > 1 && $term->pending_status === 'pending') · {{ __('catalogue.latest_proposal') }}@endif · <a href="{{ url('terms/'.$term->id) }}?language={{ $language }}&amp;match_proposal={{ $term->pending_id }}#proposal-{{ $term->pending_id }}">{{ __('ui.details') }} →</a></span>
         @if($canArbitrate)<form method="post" action="{{ route('proposals.decide', $term->pending_id) }}" class="form-actions">@csrf<input type="hidden" name="lock_version" value="{{ $term->pending_version }}"><button class="button small" type="submit" name="decision" value="arbitrate">{{ __('ui.arbitrate') }}</button></form>@endif

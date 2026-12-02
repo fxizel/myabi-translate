@@ -226,6 +226,7 @@ class WorkflowImportTest extends TestCase
         $this->import([['Name' => 'Key', 'de_CH' => 'Referenz', 'fr_CH' => 'Origine', 'it_CH' => 'Italiano', 'en_US' => '0']]);
         $workflow = app(WorkflowService::class);
         $term = Term::first();
+        $this->assertSame('Referenz', $term->catalogue_primary_reference);
         $proposal = $workflow->propose($this->translator, $term, 'label', 'fr', 'Manuelle');
         $text = DB::table('term_search')->where('term_id', $term->id)->value('search_text');
         foreach (['Origine', 'Italiano', '0', 'Manuelle'] as $value) {
@@ -237,6 +238,7 @@ class WorkflowImportTest extends TestCase
         $this->assertStringContainsString('Corrigee', $text);
         $workflow->decide($this->validator, $proposal, 'validate', 2);
         $this->import([['Name' => 'Key', 'de_CH' => 'Neue Referenz', 'fr_CH' => 'Nouvelle origine', 'it_CH' => 'Italiano', 'en_US' => '0']]);
+        $this->assertSame('Neue Referenz', $term->fresh()->catalogue_primary_reference);
         $text = DB::table('term_search')->where('term_id', $term->id)->value('search_text');
         foreach (['Neue Referenz', 'Origine', 'Nouvelle origine', 'Italiano', 'Corrigee', '0'] as $value) {
             $this->assertStringContainsString($value, $text);

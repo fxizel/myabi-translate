@@ -2,9 +2,17 @@
 
 return [
     'option' => 'Recherche approximative',
+    'contains' => 'Contient',
+    'starts_with' => 'Commence par',
+    'approximate' => 'Approximative',
+    'advanced' => 'Avancé',
+    'starts_with_help' => 'Cherche au début de la clé myABI, de la référence affichée ou de la valeur en vigueur dans la langue cible.',
+    'key_prefix_help' => 'Cherche au début de la clé myABI.',
+    'regex_help' => 'Cherche à l’aide d’une expression régulière.',
+    'prefix_not_prepared' => 'La recherche « Commence par » est temporairement indisponible dans ce périmètre. Sélectionnez « Contient » pour poursuivre.',
     'relevance' => 'Pertinence',
     'help' => 'Référence DE, valeurs en vigueur et propositions en attente dans la langue cible. Fautes de frappe et libellés proches.',
-    'usual_help' => 'Recherche habituelle. Activez la recherche approximative pour retrouver des textes proches.',
+    'usual_help' => 'Cherche le texte saisi partout dans les termes. Sélectionnez « Approximative » pour retrouver des textes proches.',
     'short_help' => 'Recherche approximative dès 3 caractères, hors espaces. Correspondances habituelles uniquement pour cette saisie.',
     'quoted_help' => 'Les guillemets imposent l’expression exacte, sans élargissement approximatif.',
     'summary' => ':usual correspondances habituelles · :approximate approximatives · Tri par pertinence',

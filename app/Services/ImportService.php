@@ -263,7 +263,8 @@ class ImportService
                 'context' => mb_substr(match ($format->code) {
                     'form' => $row['Form Template Name'],'workflow' => $row['Workflow'],'incident' => $row['GROUPTYPE'],default => ''
                 }, 0, 255),
-                'source_text' => $reference, 'search_text' => $search, 'semantic_hash' => $format->semanticHash($row), 'source_hash' => $format->sourceHash($row),
+                'source_text' => $reference, 'catalogue_primary_reference' => $attrs[$format->attributeNames[0]]['reference'],
+                'search_text' => $search, 'semantic_hash' => $format->semanticHash($row), 'source_hash' => $format->sourceHash($row),
                 'source_import_id' => $import->id, 'source_offset' => $presence->offset, 'source_length' => $presence->length, 'validated' => '{}', 'review_needed' => '{}',
                 'revision_no' => 1, 'lock_version' => 1, 'obsolete' => false, 'created_by' => $technical->id, 'updated_by' => $technical->id, 'created_at' => $now, 'updated_at' => $now];
         }
@@ -325,6 +326,7 @@ class ImportService
                     $search .= ' '.implode(' ', $a);
                 }
                 $term->fill(['source_import_id' => $import->id, 'source_offset' => $presence->offset, 'source_length' => $presence->length, 'source_text' => $reference, 'search_text' => $search,
+                    'catalogue_primary_reference' => $attrs[$format->attributeNames[0]]['reference'],
                     'semantic_hash' => $format->semanticHash($row), 'source_hash' => $format->sourceHash($row), 'review_needed' => $review, 'revision_no' => $term->revision_no + 1, 'lock_version' => $term->lock_version + 1,
                     'updated_by' => $technical->id, 'obsolete' => false]);
                 $term->campaignSyncDeferred = true;

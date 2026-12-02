@@ -11,11 +11,11 @@ La recherche approximative aide à retrouver un terme malgré une faute de frapp
 | Sujet | Décision |
 | --- | --- |
 | Usages | Tolérer les fautes de frappe et retrouver des libellés proches. |
-| Activation | Option **Recherche approximative** près du champ de recherche, désactivée par défaut. |
+| Activation | Mode **Approximative** dans le menu près du champ. Le mode par défaut est **Contient**. |
 | Tolérance | Niveau équilibré, sans réglage utilisateur ni seuil en pourcentage. |
 | Longueur minimale | Pour une saisie de 1 ou 2 caractères, seules les correspondances habituelles sont affichées. L’élargissement commence à 3 caractères, avec une aide près du champ. |
-| Guillemets | Une expression entre guillemets conserve la recherche exacte, même lorsque l’option approximative est cochée. |
-| Changement de mode | Cocher l’option approximative revient au mode Texte ; choisir Début de clé ou Expression régulière désactive automatiquement l’option. |
+| Guillemets | Une expression entre guillemets conserve la recherche exacte en mode **Approximative**. |
+| Changement de mode | Le menu permet de choisir un seul mode à la fois. |
 | Textes recherchés | Référence allemande, valeurs en vigueur et propositions en attente de validation dans la langue cible sélectionnée. |
 | Présentation | Tableau actuel unique, avec les correspondances habituelles d’abord, puis les résultats proches par pertinence. |
 | Explication | Texte correspondant surligné, badge **Approximative** pour un résultat élargi et origine de la correspondance identifiable. |
@@ -26,20 +26,20 @@ Le périmètre vise une ressemblance entre les textes. Par exemple, « dosier »
 ## Parcours retenu
 
 1. L’utilisateur choisit sa langue cible et saisit sa recherche dans le champ existant.
-2. Il coche **Recherche approximative** pour élargir la recherche.
+2. Il sélectionne **Approximative** dans le menu à côté du champ.
 3. Il applique la recherche et les filtres avec **Filtrer**.
 4. Le tableau affiche les résultats et distingue les correspondances habituelles des résultats approximatifs.
-5. **Réinitialiser** efface les critères et désactive l’option, en conservant la langue cible.
+5. **Réinitialiser** efface les critères et rétablit **Contient** en conservant la langue cible.
 
 Une correspondance habituelle est retrouvée sans tolérance supplémentaire ; elle ne signifie pas nécessairement que le texte recherché est égal au libellé complet. En mode approximatif, les deux catégories respectent le périmètre de langue et de contenus défini ci-dessus.
 
-Les guillemets imposent la formulation et l’ordre des mots, selon les règles de recherche exacte existantes. Par exemple, `"ouvrir dossier"` ne doit pas être élargi à « Ouvrir un dossier » ou « Ouverture du dossier ». L’option peut rester cochée ; une indication près du champ précise que les guillemets imposent la recherche exacte pour cette saisie. Le périmètre de contenus et de langue du mode sélectionné reste applicable.
+Les guillemets imposent la formulation et l’ordre des mots. Par exemple, `"ouvrir dossier"` retrouve cette formulation exacte dans le périmètre du mode choisi. L’aide près du champ indique que la saisie entre guillemets impose la recherche exacte.
 
-Pour une saisie de 1 ou 2 caractères hors espaces, la recherche reste limitée aux correspondances habituelles, même si l’option est cochée. Une aide indique que l’élargissement approximatif commence à 3 caractères. Ce minimum concerne la saisie complète ; les règles de rapprochement de chaque mot dans une phrase restent à calibrer. Une saisie vide conserve la consultation du catalogue selon les filtres.
+Pour une saisie de 1 ou 2 caractères hors espaces en mode **Approximative**, la recherche se limite aux correspondances habituelles. L’aide indique que l’élargissement commence à 3 caractères hors espaces sur l’ensemble de la saisie. Une saisie vide affiche le catalogue selon les filtres.
 
-Les modes restent exclusifs. Cocher **Recherche approximative** sélectionne automatiquement **Texte** dans les filtres complémentaires. Choisir **Début de clé** ou **Expression régulière** décoche automatiquement l’option approximative. Revenir à **Texte** seul ne réactive pas cette option. Le bouton **Filtrer** applique les critères. L’accès au mode Expression régulière reste réservé au Gestionnaire selon les droits existants.
+Le bouton **Filtrer** applique le mode sélectionné. **Expression régulière** est réservé au Gestionnaire et figure dans le groupe **Avancé** du menu.
 
-La maquette est présentée avec l’option activée pour illustrer les résultats. Cet état de démonstration ne change pas le défaut désactivé du produit.
+La maquette initiale illustrait les résultats en mode approximatif.
 
 ## Contenus et résultats
 
@@ -61,10 +61,8 @@ Les exemples ci-dessous sont fictifs et constituent le début du corpus de calib
 
 | Cas | Résultat attendu |
 | --- | --- |
-| Première ouverture de Traductions | Recherche approximative désactivée. |
-| Activation de l’option depuis Début de clé ou Expression régulière | Le mode revient automatiquement à Texte. |
-| Choix de Début de clé ou Expression régulière avec l’option active | L’option approximative est automatiquement décochée. |
-| Retour au mode Texte | L’option reste désactivée jusqu’à une nouvelle activation explicite. |
+| Première ouverture de Traductions | Mode **Contient** sélectionné. |
+| Choix de **Début de clé** ou **Expression régulière** | La recherche applique le mode choisi. |
 | Saisie de 1 ou 2 caractères avec l’option active | Correspondances habituelles uniquement ; l’aide indique le minimum de 3 caractères. |
 | Recherche « dosier » avec l’option active | Retrouve un texte « dossier » dans les contenus et la langue autorisés. |
 | Recherche « ouvrir dossier » avec l’option active | Peut retrouver « Ouvrir un dossier » et « Ouverture du dossier », identifiés comme approximatifs. |
@@ -78,14 +76,14 @@ Les exemples ci-dessous sont fictifs et constituent le début du corpus de calib
 | Le texte recherché existe uniquement dans une autre langue cible | Ce texte seul ne fait pas apparaître le terme en mode approximatif. |
 | Filtres actifs | Les deux catégories de résultats respectent tous les filtres. |
 | Aucun résultat | Le tableau affiche un état vide compréhensible ; l’utilisateur peut ajuster ses critères. |
-| Réinitialisation | Recherche et filtres effacés, option désactivée, langue cible conservée. |
+| Réinitialisation | Recherche et filtres effacés, mode **Contient** sélectionné et langue cible conservée. |
 | Consultation d’un résultat proche | Les valeurs et leurs états restent inchangés. |
 
 ## Cadrage technique
 
 **Précision validée pendant la réalisation :** seules les références dont le mappage DEVCONF identifie effectivement la langue DE sont recherchées comme référence. Un repli Default/Caption sans langue connue, ou une référence explicitement non allemande, ne fournit pas de correspondance dans ce mode. Les valeurs validées et propositions en attente restent recherchées dans la seule langue cible. La recherche habituelle garde son périmètre existant.
 
-L'option est transmise dans l'URL par `approximate=1`. Les liens de langue et de pagination la conservent ; Réinitialiser la retire. Un dépassement du budget abandonne tous les résultats élargis et conserve uniquement les correspondances habituelles admissibles. Une recherche dont la liste complète ne peut pas être établie n'affiche pas un total partiel.
+Le formulaire transmet `search_mode=approximate`. Les anciens liens avec `approximate=1` restent pris en charge. Les liens de langue et de pagination reprennent le mode choisi. **Réinitialiser** rétablit **Contient**. En cas de dépassement du budget, seuls les résultats habituels admissibles sont affichés. Si le moteur ne peut établir une liste complète, il affiche un message d’indisponibilité.
 
 Le catalogue actuel reçoit la recherche, les filtres et la pagination dans [TermController](../../app/Http/Controllers/TermController.php), puis affiche le tableau [terms/index.blade.php](../../resources/views/terms/index.blade.php) et le formulaire [term-filters.blade.php](../../resources/views/partials/term-filters.blade.php).
 

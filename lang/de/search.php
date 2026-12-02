@@ -2,9 +2,17 @@
 
 return [
     'option' => 'Ähnlichkeitssuche',
+    'contains' => 'Enthält',
+    'starts_with' => 'Beginnt mit',
+    'approximate' => 'Ähnlichkeitssuche',
+    'advanced' => 'Erweitert',
+    'starts_with_help' => 'Sucht am Anfang des myABI-Schlüssels, der angezeigten Referenz oder des gültigen Werts in der Zielsprache.',
+    'key_prefix_help' => 'Sucht am Anfang des myABI-Schlüssels.',
+    'regex_help' => 'Sucht mit einem regulären Ausdruck.',
+    'prefix_not_prepared' => 'Die Suche «Beginnt mit» ist in diesem Bereich vorübergehend nicht verfügbar. Wählen Sie «Enthält», um weiterzusuchen.',
     'relevance' => 'Relevanz',
     'help' => 'DE-Referenz, gültige Werte und ausstehende Vorschläge in der Zielsprache. Tippfehler und ähnliche Bezeichnungen.',
-    'usual_help' => 'Normale Suche. Aktivieren Sie die Ähnlichkeitssuche für ähnliche Texte.',
+    'usual_help' => 'Sucht den eingegebenen Text an beliebiger Stelle in den Begriffen. Wählen Sie «Ähnlichkeitssuche» für ähnliche Texte.',
     'short_help' => 'Ähnlichkeitssuche ab 3 Zeichen ohne Leerzeichen. Für diese Eingabe nur normale Treffer.',
     'quoted_help' => 'Anführungszeichen erzwingen die genaue Wortfolge ohne Ähnlichkeitssuche.',
     'summary' => ':usual normale Treffer · :approximate ähnliche Treffer · Nach Relevanz sortiert',

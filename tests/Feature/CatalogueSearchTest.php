@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Domain\Devconf\FormatRegistry;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Models\Organisation;
 use App\Models\Proposal;
@@ -25,7 +26,11 @@ class CatalogueSearchTest extends TestCase
         $this->withoutMiddleware(RequireTwoFactor::class);
         $organization = Organisation::create(['code' => 'VD', 'name' => 'Vaud', 'active' => true]);
         $this->reader = User::factory()->create(['organization_id' => $organization->id, 'roles' => ['reader'], 'languages' => ['fr']]);
-        $this->mock(SourceRecord::class)->shouldReceive('attributes')->andReturn(['label' => ['reference' => 'Reference', 'translations' => [], 'columns' => ['fr' => 'fr_CH']]]);
+        $this->mock(SourceRecord::class)->shouldReceive('attributes')->andReturnUsing(fn (Term $term) => [
+            FormatRegistry::get($term->type)->attributeNames[0] => [
+                'reference' => $term->catalogue_primary_reference ?? $term->source_text, 'translations' => [], 'columns' => ['fr' => 'fr_CH'],
+            ],
+        ]);
         $this->actingAs($this->reader);
     }
 
@@ -71,6 +76,66 @@ class CatalogueSearchTest extends TestCase
         $this->term('prefixXYZliteral');
         $response = $this->get('/terms?'.http_build_query(['q' => 'prefix%_', 'search_mode' => 'prefix']))->assertOk();
         self::assertSame([$literal->id], $response->viewData('terms')->pluck('id')->all());
+    }
+
+    public function test_starts_with_checks_the_three_displayed_fields_and_the_target_language(): void
+    {
+        $key = $this->term('730 / 8000000 /  / ', 'incident');
+        $middle = $this->term('01X / T000730 / 100 / X000123', 'incident');
+        $reference = $this->term('Synthetic.Reference', reference: '730 / Référence de repli');
+        $current = $this->term('Synthetic.Current', 'incident');
+        $current->update(['validated' => ['TEXT' => ['fr' => '730 / Traduction'], 'SHORTTEXT' => ['it' => '730 / Attribut secondaire']]]);
+        $other = $this->term('Synthetic.Other', 'incident');
+        $other->update(['validated' => ['TEXT' => ['it' => '730 / Traduzione'], 'SHORTTEXT' => ['fr' => '730 / Attribut secondaire']]]);
+        $proposal = $this->proposal($middle, 'fr');
+        $proposal->update(['attribute' => 'TEXT', 'value' => '730 / Proposition']);
+
+        $url = '/terms?search_mode=text_prefix&q=730+%2F';
+        $response = $this->get($url)->assertOk()->assertSee('<mark>730 /</mark>', false)
+            ->assertSee('value="text_prefix" selected', false)->assertDontSee('value="regex"', false);
+        self::assertEqualsCanonicalizing([$key->id, $reference->id, $current->id], $response->viewData('terms')->pluck('id')->all());
+        self::assertSame(['server' => 1, 'incident' => 2], $response->viewData('typeCounts')->all());
+        self::assertSame([$key->id, $other->id], $this->get($url.'&language=it&type=incident&sort=key')->assertOk()->viewData('terms')->pluck('id')->all());
+        self::assertSame([$key->id], $this->get('/terms?search_mode=prefix&q=730+%2F&type=incident')->assertOk()->viewData('terms')->pluck('id')->all());
+        self::assertEqualsCanonicalizing([$key->id, $middle->id], $this->get('/terms?q=730+%2F&type=incident')->assertOk()->viewData('terms')->pluck('id')->all());
+    }
+
+    public function test_starts_with_preserves_outer_spaces_and_literal_symbols_across_pages(): void
+    {
+        $ids = [];
+        for ($i = 0; $i < 12; $i++) {
+            $ids[] = $this->term(' Élan /%_! '.str_pad((string) $i, 2, '0', STR_PAD_LEFT))->id;
+        }
+        $this->term('Élan /%_! Sans espace initial');
+        $this->term(' Élan /%_!Sans espace final');
+        $this->term(' Elan /%_! Sans accent');
+        $this->term(' Élan /ABC! Sans signes');
+        $url = '/terms?'.http_build_query(['q' => ' éLAN /%_! ', 'search_mode' => 'text_prefix', 'per_page' => 10, 'sort' => 'key']);
+
+        $first = $this->get($url)->assertOk();
+        self::assertSame(' éLAN /%_! ', $first->viewData('prefixQuery'));
+        self::assertSame(12, $first->viewData('terms')->total());
+        self::assertSame(array_slice($ids, 0, 10), $first->viewData('terms')->pluck('id')->all());
+        $next = $first->viewData('terms')->nextPageUrl();
+        self::assertStringContainsString('search_mode=text_prefix', $next);
+        self::assertSame(array_slice($ids, 10), $this->get($next)->assertOk()->viewData('terms')->pluck('id')->all());
+    }
+
+    public function test_starts_with_does_not_report_partial_results_before_preparation(): void
+    {
+        $term = $this->term('Synthetic.Legacy', reference: 'Repli importé');
+        $empty = $this->term('Synthetic.Empty', reference: '');
+        DB::table('terms')->whereIn('id', [$term->id, $empty->id])->update(['catalogue_primary_reference' => null]);
+
+        $url = '/terms?search_mode=text_prefix&q=Repli';
+        $this->get($url)->assertStatus(503)->assertSee(__('search.prefix_not_prepared'))->assertDontSee('data-catalogue-result-id', false);
+        $this->get('/terms?q=Legacy')->assertOk();
+        $this->artisan('referentiel:prepare-prefixes')->assertSuccessful();
+        $this->artisan('referentiel:prepare-prefixes')->assertSuccessful();
+
+        self::assertSame([$term->id], $this->get($url)->assertOk()->viewData('terms')->pluck('id')->all());
+        self::assertSame('', $empty->fresh()->catalogue_primary_reference);
+        self::assertSame($term->updated_at->toDateTimeString(), $term->fresh()->updated_at->toDateTimeString());
     }
 
     public function test_projection_tracks_raw_sql_writes_and_transaction_rollback(): void
@@ -179,10 +244,10 @@ class CatalogueSearchTest extends TestCase
             'author_id' => $this->reader->id, 'organization_id' => $this->reader->organization_id, 'anomalies' => [], 'edit_history' => []]);
     }
 
-    private function term(string $label, string $type = 'server', ?int $organizationId = null): Term
+    private function term(string $label, string $type = 'server', ?int $organizationId = null, string $reference = 'Reference'): Term
     {
         return Term::create(['type' => $type, 'identity_hash' => hash('sha256', $type.$label), 'key' => [$label],
-            'label' => $label, 'context' => '', 'source_text' => 'Reference', 'search_text' => $label.' Reference',
+            'label' => $label, 'context' => '', 'source_text' => $reference, 'catalogue_primary_reference' => $reference, 'search_text' => $label.' '.$reference,
             'semantic_hash' => str_repeat('a', 64), 'source_hash' => str_repeat('b', 64), 'source_import_id' => 1,
             'source_offset' => 0, 'source_length' => 1, 'validated' => [], 'review_needed' => [],
             'created_by' => $this->reader->id, 'updated_by' => $this->reader->id, 'created_at' => '2026-09-01 00:00:00', 'updated_at' => '2026-09-01 00:00:00']);

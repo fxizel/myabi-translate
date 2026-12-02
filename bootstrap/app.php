@@ -8,11 +8,13 @@ use App\Http\Middleware\RequireRole;
 use App\Http\Middleware\RequireTwoFactor;
 use App\Http\Middleware\SecurityHeaders;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\TrimRequestStrings;
 use App\Services\BrowserExtension\ApiProblem;
 use App\Services\BrowserExtension\ExtensionOrigin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Foundation\Http\Middleware\TrimStrings;
 use Illuminate\Http\Middleware\HandleCors;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -30,6 +32,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // below ensure the API body is still undecoded when transport runs.
         $middleware->append(BrowserExtensionTransport::class);
         $middleware->replace(HandleCors::class, BrowserExtensionCors::class);
+        $middleware->replace(TrimStrings::class, TrimRequestStrings::class);
         $isExtension = fn (Request $request) => $request->is('api/browser-extension', 'api/browser-extension/*');
         $middleware->trimStrings(except: [$isExtension]);
         $middleware->convertEmptyStringsToNull(except: [$isExtension]);
