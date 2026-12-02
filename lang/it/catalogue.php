@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'result_count' => '{1} :count risultato|[0,*] :count risultati',
+    'results_per_page' => 'Risultati per pagina',
+    'sort_created' => 'Creazione più recente',
+    'unfiltered' => 'Qualsiasi',
     'pending_count' => '{1} :count proposta in attesa|[2,*] :count proposte in attesa',
     'latest_proposal' => 'È visualizzata la proposta più recente.',
     'other_pending_attributes' => 'Altri attributi con proposte in attesa',

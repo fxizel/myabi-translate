@@ -149,9 +149,9 @@ Une icône de 16 px peut précéder le libellé ; un bouton d’icône seule por
 - `.field` empile un libellé gris (12 px) au-dessus du contrôle ; `.field-hint` ajoute une aide de 11 px.
 - `.input` : 29 px, bordure `#cad5e0`, rayon 3 px ; la zone de texte fait 95 px de haut, 14 px, redimensionnable verticalement. Lecture seule : fond `--soft`.
 - Recherche : icône loupe bleue placée dans le champ, retrait gauche de 31 px.
-- `.toolbar` : barre grise `#f8fafc` alignant recherche (base 220 px) et filtres (base 160 px), puis « Plus de filtres » dans un `details` qui ouvre une grille de quatre colonnes.
+- `.toolbar` : barre grise `#f8fafc` alignant recherche (base 220 px) et filtres (base 160 px) sur les autres écrans. Le `details` ouvre une grille de quatre colonnes.
 - Dans le catalogue, une seule sélection dans la première colonne sert aux propositions, à l’affectation aux groupes et à la composition des campagnes. La colonne Groupe de termes affiche uniquement le groupe actuel. L’action Proposer prend uniquement les termes éligibles de la sélection ; les actions de gestion prennent toute la sélection.
-- Dans le catalogue, les filtres Groupe de termes (dont Sans groupe) et Campagne restent visibles sous la barre d’outils et partagent le bouton Filtrer. Le type de document se choisit uniquement dans la liste déroulante ; aucune ligne d’onglets redondante.
+- Dans le catalogue, la recherche, son mode et son aide occupent la première zone sur fond blanc. Sur mobile, le champ de recherche et le filtre État occupent toute la largeur. Les cinq filtres ont un libellé permanent. Le pied du formulaire regroupe les filtres complémentaires, le nombre de résultats, Réinitialiser et Filtrer. L’ouverture des filtres complémentaires place leurs champs avant le bouton Filtrer.
 - Les actions de composition et de classement sont dans un panneau blanc distinct, titré et séparé des filtres et du tableau par 14 px. Les contrôles Groupe de termes et Campagne ont chacun leur libellé visible ; une aide indique les cases à cocher dans le tableau.
 
 ### Barre de langues

@@ -1,6 +1,10 @@
 <?php
 
 return [
+    'result_count' => '{1} :count Ergebnis|[0,*] :count Ergebnisse',
+    'results_per_page' => 'Ergebnisse pro Seite',
+    'sort_created' => 'Zuletzt erstellt',
+    'unfiltered' => 'Alle',
     'pending_count' => '{1} :count offener Vorschlag|[2,*] :count offene Vorschläge',
     'latest_proposal' => 'Der neueste Vorschlag wird angezeigt.',
     'other_pending_attributes' => 'Weitere Attribute mit offenen Vorschlägen',

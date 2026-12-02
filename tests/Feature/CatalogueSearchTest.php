@@ -78,6 +78,24 @@ class CatalogueSearchTest extends TestCase
         self::assertSame([$literal->id], $response->viewData('terms')->pluck('id')->all());
     }
 
+    public function test_empty_filtered_catalogue_keeps_the_applied_options_and_can_reset_in_the_same_language(): void
+    {
+        $this->reader->update(['locale' => 'fr']);
+        $term = $this->term('Visible term');
+
+        $this->get('/terms?language=it&context=absent&per_page=10&sort=created')
+            ->assertOk()
+            ->assertSee('0 résultats')
+            ->assertSee('Filtres complémentaires (3)')
+            ->assertSee('option value="10" selected', false)
+            ->assertSee('option value="created" selected', false)
+            ->assertSee('href="'.route('terms.index', ['language' => 'it']).'" class="button"', false);
+
+        $reset = $this->get('/terms?language=it')->assertOk();
+        self::assertSame('it', $reset->viewData('language'));
+        self::assertSame([$term->id], $reset->viewData('terms')->pluck('id')->all());
+    }
+
     public function test_starts_with_checks_the_three_displayed_fields_and_the_target_language(): void
     {
         $key = $this->term('730 / 8000000 /  / ', 'incident');

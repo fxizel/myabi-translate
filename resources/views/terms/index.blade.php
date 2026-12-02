@@ -1,6 +1,10 @@
 @extends('layouts.app')
 @section('title', __('ui.translations'))
 @section('content')
+@php
+    $catalogueHasCriteria = request()->anyFilled(['q', 'type', 'version_id', 'state', 'group_id', 'campaign_id', 'context']);
+    $catalogueResetUrl = route('terms.index', ['language' => $language]);
+@endphp
 @include('partials.heading', ['heading'=>__('ui.translations'), 'description'=>__('ui.translate_description'), 'eyebrow'=>'01 / '.__('ui.workspace')])
 @include('partials.languages')
 @include('partials.term-filters')
@@ -39,7 +43,7 @@
 </section>
 @endif
 @unless($searchInfo)<p class="field-hint">{{ __('tables.sort_help') }}</p>@endunless
-<div class="bulk-bar"><span>{{ number_format($terms->total(), 0, '.', '’') }} {{ __('ui.results') }} · <strong data-selected-count>0</strong> {{ __('ui.selected') }}</span><div class="row"><details><summary>{{ __('ui.columns') }}</summary><div class="check-group section">@foreach(['key','state'] as $column)<label class="check-label"><input type="checkbox" checked data-column-toggle="{{ $column }}" aria-controls="catalogue-table">{{ __('ui.'.$column) }}</label>@endforeach</div></details>@if(auth()->user()->canTranslate($language))<button class="button" type="submit" name="intent" value="arbitrate" data-bulk-arbitrate data-confirm="{{ __('ui.arbitration_bulk_confirm') }}" disabled>{{ __('ui.arbitrate_selection') }}</button>@endif<button class="button" type="submit" data-bulk-submit disabled>{{ __('ui.propose') }} →</button></div></div>
+<div class="bulk-bar"><span><strong data-selected-count>0</strong> {{ __('ui.selected') }}</span><div class="row"><details><summary>{{ __('ui.columns') }}</summary><div class="check-group section">@foreach(['key','state'] as $column)<label class="check-label"><input type="checkbox" checked data-column-toggle="{{ $column }}" aria-controls="catalogue-table">{{ __('ui.'.$column) }}</label>@endforeach</div></details>@if(auth()->user()->canTranslate($language))<button class="button" type="submit" name="intent" value="arbitrate" data-bulk-arbitrate data-confirm="{{ __('ui.arbitration_bulk_confirm') }}" disabled>{{ __('ui.arbitrate_selection') }}</button>@endif<button class="button" type="submit" data-bulk-submit disabled>{{ __('ui.propose') }} →</button></div></div>
 </form>
 <div class="table-wrap" role="region" aria-label="{{ __('ui.translations') }}" tabindex="0"><table id="catalogue-table" class="catalogue-table" @unless($searchInfo) data-sortable-table @endunless data-sort-asc="{{ __('tables.sort_asc') }}" data-sort-desc="{{ __('tables.sort_desc') }}"><thead><tr><th class="checkbox-cell"><input type="checkbox" form="bulk-terms" data-select-all aria-label="{{ __('ui.select_all') }}"></th>
 @include('partials.sortable-heading', ['columnIndex'=>1, 'columnName'=>'key', 'label'=>__('ui.key')])
@@ -88,7 +92,18 @@
     </td>
     <td data-column="group">@if(!$term->group || $groups->contains('id',$term->term_group_id))@include('groups.badge',['group'=>$term->group])@else<span class="empty-value">{{ __('campaigns.restricted_group') }}</span>@endif </td>
 </tr>
-@empty<tr><td colspan="7" data-column-span><div class="empty-state"><h2>{{ __('ui.empty_title') }}</h2><p>{{ $searchInfo ? __('search.empty') : __('ui.empty_description') }}</p>@if($canManage ?? false)<a href="{{ url('imports') }}" class="button primary">{{ __('ui.new_import') }} →</a>@endif</div></td></tr>@endforelse
+@empty
+<tr><td colspan="7" data-column-span><div class="empty-state">
+    <h2>{{ __('ui.empty_title') }}</h2>
+    @if($catalogueHasCriteria)
+        <p>{{ __('search.empty') }}</p>
+        <a href="{{ $catalogueResetUrl }}" class="button">{{ __('ui.reset') }}</a>
+    @else
+        <p>{{ __('ui.empty_description') }}</p>
+        @if($canManage ?? false)<a href="{{ url('imports') }}" class="button primary">{{ __('ui.new_import') }} →</a>@endif
+    @endif
+</div></td></tr>
+@endforelse
 </tbody></table></div>
 @include('partials.pagination', ['items'=>$terms])
 <script src="{{ asset('js/table-sort.js') }}" defer></script>

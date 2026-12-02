@@ -42,9 +42,9 @@ Objectif : retrouver les termes utiles dans la langue cible choisie.
 2. Sélectionnez **Français**, **Italien**, **Allemand** ou **Anglais** dans la barre des langues.
 3. Laissez **Contient** sélectionné dans le menu à côté du champ et saisissez une clé ou un texte, par exemple « dossier ».
 4. Choisissez les filtres utiles : **Type**, **Version myABI**, **État**, **Groupe de termes** ou **Campagne**.
-5. Cliquez sur **Filtrer**.
+5. Cliquez sur **Filtrer**, en bas du formulaire.
 
-Le tableau affiche les termes correspondant aux critères.
+Le total des résultats s’affiche à côté des boutons. Le tableau liste les termes qui correspondent aux critères.
 
 ![Catalogue filtré sur le mot dossier en mode Contient, avec le type mRic-js et l’état À traduire](captures/02-catalogue-recherche.png)
 

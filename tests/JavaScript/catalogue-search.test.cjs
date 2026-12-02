@@ -30,6 +30,7 @@ test('only the approximate mode selects relevance and disables the usual sort', 
     mode.value = 'text_prefix';
     mode.listeners.change();
     assert.equal(sort.disabled, false);
+    assert.equal(sort.value, 'key');
     assert.equal(recent.textContent, 'usual');
 });
 
