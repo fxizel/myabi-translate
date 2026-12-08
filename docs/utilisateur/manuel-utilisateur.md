@@ -394,7 +394,7 @@ Objectif : relier l’extension à votre compte personnel.
 3. Si une confirmation est demandée, confirmez votre mot de passe, puis reprenez la création depuis le profil.
 4. Copiez immédiatement le jeton affiché. Dans l’extension, utilisez **Ouvrir les paramètres** et collez-le dans **Token / clé API**. Le référentiel ne l’affichera plus.
 5. Dans **Service de recherche**, choisissez **Référentiel réel (contrat v2)**.
-6. Renseignez l’**URL de l’API** fournie et les **Domaines MyAB autorisés**, un par ligne.
+6. Renseignez l’**URL de l’API** fournie et les **Domaines myABI autorisés**, un par ligne.
 7. Choisissez **Français** pour **Langue de l’interface** et vérifiez **Langue du texte inspecté**.
 8. Cliquez sur **Enregistrer**, acceptez les autorisations demandées, puis utilisez **Tester la connexion**.
 
@@ -410,9 +410,9 @@ Si l’extension est déjà configurée avec une adresse provisoire, remplacez l
 
 ### Retrouver une traduction depuis MyAB
 
-Objectif : ouvrir la fiche correspondant à un libellé affiché dans MyAB.
+Objectif : ouvrir la fiche correspondant à un libellé affiché dans MyABI.
 
-1. Rechargez l’onglet MyAB après la configuration.
+1. Rechargez l’onglet myABI après la configuration.
 2. Cliquez sur l’icône de l’extension et activez **Mode inspecteur**. Le raccourci par défaut est **Alt + Maj + M**.
 3. Maintenez **Alt** et cliquez sur le texte, par exemple « Enregistrer le dossier ».
 4. Examinez les correspondances, puis cliquez sur **Ouvrir la traduction**.
