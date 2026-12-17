@@ -2,10 +2,10 @@
 
 namespace App\Services;
 
-use App\Domain\Devconf\FormatRegistry;
 use App\Models\ImportBatch;
 use App\Models\Proposal;
 use App\Models\Term;
+use App\Models\TermState;
 use App\Models\User;
 use Carbon\CarbonInterface;
 
@@ -34,17 +34,7 @@ class DailyDigestService
             $counts['imports'] = ImportBatch::where('status', 'applied')->where('updated_at', '>', $since)->where('updated_at', '<=', $until)->count();
             $counts['failed_imports'] = ImportBatch::where('status', 'failed')->where('updated_at', '>', $since)->where('updated_at', '<=', $until)->count();
             $counts['obsolete'] = Term::where('obsolete', true)->where('updated_at', '>', $since)->where('updated_at', '<=', $until)->count();
-            $attributes = [];
-            foreach (FormatRegistry::all() as $format) {
-                $attributes = array_merge($attributes, $format->attributeNames);
-            }
-            $counts['review'] = Term::where('obsolete', false)->where(function ($query) use ($attributes) {
-                foreach (array_unique($attributes) as $attribute) {
-                    foreach (User::LANGUAGES as $language) {
-                        $query->orWhere('review_needed->'.$attribute.'->'.$language, true);
-                    }
-                }
-            })->count();
+            $counts['review'] = TermState::countCurrentForReview();
         }
 
         return array_filter($counts, fn ($count) => $count > 0);

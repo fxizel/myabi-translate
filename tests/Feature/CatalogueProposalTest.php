@@ -9,6 +9,7 @@ use App\Models\Proposal;
 use App\Models\Revision;
 use App\Models\Term;
 use App\Models\User;
+use App\Services\AuditService;
 use App\Services\SourceRecord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -339,6 +340,58 @@ class CatalogueProposalTest extends TestCase
         self::assertSame([$secondary->id], $this->get('/terms?state=pending&language=fr')->assertOk()->viewData('terms')->pluck('id')->all());
         $this->get('/terms/'.$main->id.'?language=fr')->assertOk()->assertSee('badge-review', false)
             ->assertSee('badge-arbitration', false)->assertSee('name="lock_version"', false);
+    }
+
+    public function test_term_history_paginates_current_legacy_and_proposal_events_in_one_order(): void
+    {
+        $term = $this->term('server');
+        $legacy = $this->term('server');
+        $legacy->update(['consolidated_into_id' => $term->id]);
+        DB::table('term_consolidations')->insert(['legacy_term_id' => $legacy->id, 'common_term_id' => $term->id, 'metadata' => '{}', 'created_at' => now()]);
+        $other = $this->term('law');
+        $proposal = $this->proposal($term, 'label', 'First');
+        $second = $this->proposal($term, 'label', 'Second');
+        $unrelated = $this->proposal($other, 'Cause Text', 'Other');
+        $audit = app(AuditService::class);
+        $expected = [];
+        for ($i = 0; $i < 8; $i++) {
+            foreach ([$legacy, $proposal, $term, $second] as $entity) {
+                $expected[] = $audit->record('synthetic.event', $entity)->id;
+            }
+            $audit->record('synthetic.event', $unrelated);
+            $audit->record('synthetic.event', $other);
+        }
+
+        foreach ([1, 2] as $page) {
+            $events = $this->get('/terms/'.$term->id.'?history_page='.$page)->assertOk()->viewData('events');
+            self::assertSame(32, $events->total());
+            self::assertSame(array_slice(array_reverse($expected), ($page - 1) * 30, 30), $events->pluck('id')->all());
+            self::assertTrue($events->first()->relationLoaded('user'));
+            self::assertSame($this->actor->id, $events->first()->user->id);
+        }
+        self::assertSame(16, $this->get('/terms/'.$other->id)->assertOk()->viewData('events')->total());
+    }
+
+    public function test_date_index_hint_is_kept_only_for_the_common_pending_state_of_open_proposals(): void
+    {
+        if (! in_array(DB::getDriverName(), ['mysql', 'mariadb'], true)) {
+            $this->markTestSkipped('Index hints require MariaDB or MySQL.');
+        }
+
+        foreach (['pending', Proposal::ARBITRATION] as $state) {
+            $term = $this->term('server');
+            $term->update(['validated' => []]);
+            $this->proposal($term, 'label', 'Candidate')->update(['status' => $state]);
+            foreach (['updated', 'created'] as $sort) {
+                DB::enableQueryLog();
+                DB::flushQueryLog();
+                $response = $this->get("/terms?state=$state&sort=$sort&language=fr")->assertOk();
+                $sql = strtolower(implode("\n", array_column(DB::getQueryLog(), 'query')));
+                DB::disableQueryLog();
+                self::assertSame([$term->id], $response->viewData('terms')->pluck('id')->all());
+                self::assertSame($state === 'pending', str_contains($sql, "force index (terms_{$sort}_page_index)"));
+            }
+        }
     }
 
     private function term(string $type): Term

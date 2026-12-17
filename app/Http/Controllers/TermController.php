@@ -44,13 +44,12 @@ class TermController extends Controller
     {
         $query = Term::visibleTo($request->user());
         $pending = Proposal::whereIn('status', Proposal::OPEN_STATUSES);
-        $review = TermState::where('review_languages', '>', 0)->whereIn('id', Term::select('id'));
         if (! $request->user()->canManage()) {
             $pending->whereIn('language', $request->user()->canValidateAny() ? $request->user()->roleLanguages('validator') : $request->user()->roleLanguages('translator'));
         }
 
         return view('dashboard', [...self::filters(), 'stats' => ['terms' => $query->count(), 'pending' => $pending->count(), 'overdue' => (clone $pending)->where('created_at', '<=', now()->subDays(30))->count(),
-            'review' => $review->count()],
+            'review' => TermState::countCurrentForReview()],
             'imports' => $request->user()->canManage() ? ImportBatch::with('version', 'author')->latest()->limit(5)->get() : collect(),
             'currentVersion' => MyabiVersion::where('status', 'current')->first()]);
     }
@@ -185,8 +184,8 @@ class TermController extends Controller
             // Select only this page's IDs first so the date/id index covers the
             // ordered scan; hydrate at most 100 large rows after SQL filtering.
             $pageQuery = (clone $query)->withoutEagerLoads()->select('id');
-            if ($textIds === null && in_array(DB::getDriverName(), ['mariadb', 'mysql']) && $sort !== 'label' && ! $request->filled('context') && ! $request->filled('group_id') && ! $request->filled('campaign_id') && ! in_array($mode, ['prefix', 'text_prefix'], true)) {
-                // Keep the ordered catalogue page on its covering date/id index.
+            // Rare arbitrations can start with the proposal index. Keep the ordered scan for pending proposals.
+            if ($textIds === null && $state !== Proposal::ARBITRATION && in_array(DB::getDriverName(), ['mariadb', 'mysql']) && $sort !== 'label' && ! $request->anyFilled(['context', 'group_id', 'campaign_id']) && ! in_array($mode, ['prefix', 'text_prefix'], true)) {
                 $pageQuery->forceIndex($sort === 'created_at' ? 'terms_created_page_index' : 'terms_updated_page_index');
             }
             $ids = $typeCounts->sum() > ($page - 1) * $perPage
@@ -297,10 +296,15 @@ class TermController extends Controller
                 $comparison[$side] = ['revision' => $revision, 'attributes' => $source->attributes($revision), 'validated' => $revision->validated];
             }
         }
-        $events = AuditEvent::with('user')->where(function ($q) use ($term, $lineageIds) {
-            $q->where(fn ($q) => $q->where('entity_type', Term::class)->whereIn('entity_id', $lineageIds->prepend($term->id)->map(fn ($id) => (string) $id)))
-                ->orWhere(fn ($q) => $q->where('entity_type', Proposal::class)->whereIn('entity_id', $term->proposals()->select('id')));
-        })->orderByDesc('id')->paginate(30, ['*'], 'history_page');
+        // The two entity types are disjoint. Keep the indexed audit keys textual and paginate them together.
+        $termEvents = DB::table('audit_events')->select('id')->where('entity_type', Term::class)
+            ->whereIn('entity_id', $lineageIds->prepend($term->id)->map(fn ($id) => (string) $id));
+        $proposalEvents = DB::table('proposals')->select('audit_events.id')
+            ->join('audit_events', 'audit_events.entity_id', '=', DB::raw('CAST(proposals.id AS CHAR)'))
+            ->where('audit_events.entity_type', Proposal::class)->where('proposals.term_id', $term->id);
+        $events = AuditEvent::with('user')
+            ->joinSub($termEvents->unionAll($proposalEvents), 'history', 'history.id', '=', 'audit_events.id')
+            ->orderByDesc('audit_events.id')->paginate(30, ['audit_events.*'], 'history_page');
 
         $groups = TermGroup::visibleTo($request->user())->orderBy('title')->get();
 

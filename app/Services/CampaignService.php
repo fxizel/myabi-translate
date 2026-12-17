@@ -532,9 +532,10 @@ class CampaignService
         if ($proposal->import_id === null) {
             return false;
         }
+        // Resolve the lineage first so the revision lookup can use (term_id, number).
+        $lineageIds = DB::table('term_consolidations')->where('common_term_id', $term->id)->pluck('legacy_term_id');
         $revision = Revision::where('source_import_id', $proposal->import_id)
-            ->where(fn ($query) => $query->where('term_id', $term->id)
-                ->orWhereIn('term_id', DB::table('term_consolidations')->where('common_term_id', $term->id)->select('legacy_term_id')))
+            ->whereIntegerInRaw('term_id', $lineageIds->prepend($term->id))
             ->orderBy('id')->cursor()->first(fn ($candidate) => array_key_exists('context', $candidate->metadata)
                 && data_get($candidate->metadata, 'context') === $term->context && data_get($candidate->metadata, 'key') === $term->key);
         if ($revision === null) {

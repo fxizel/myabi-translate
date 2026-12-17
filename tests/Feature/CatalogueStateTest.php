@@ -11,9 +11,11 @@ use App\Models\Publication;
 use App\Models\Term;
 use App\Models\TermState;
 use App\Models\User;
+use App\Services\DailyDigestService;
 use App\Services\SourceRecord;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Tests\Support\GuardedSchemaReset;
 use Tests\TestCase;
 
@@ -197,6 +199,51 @@ class CatalogueStateTest extends TestCase
         self::assertSame(2, $this->get('/')->assertOk()->viewData('stats')['review']);
         $this->reader->update(['roles' => ['manager' => ['fr']]]);
         self::assertSame(2, $this->get('/')->assertOk()->viewData('stats')['review']);
+    }
+
+    public function test_digest_and_dashboard_count_current_terms_once_and_review_filter_keeps_language_bits(): void
+    {
+        $this->reader->update(['roles' => ['manager' => ['fr']]]);
+        $multiple = $this->term('law', [], ['Cause Text' => ['de' => true], 'Legal Remedies' => ['fr' => true, 'it' => true]]);
+        $this->term('server', [], ['label' => ['de' => true]]);
+        $this->term('server', [], ['label' => ['fr' => true]])->update(['consolidated_into_id' => $multiple->id]);
+        $this->term('server', [], ['label' => ['fr' => true]])->update(['obsolete' => true]);
+        $this->term('server', [], ['label' => ['fr' => 'true'], 'TEXT' => ['fr' => true]]);
+
+        self::assertSame(2, $this->get('/')->assertOk()->viewData('stats')['review']);
+        self::assertSame(2, app(DailyDigestService::class)->counts($this->reader)['review']);
+        self::assertSame([$multiple->id], $this->get('/terms?state=review&language=fr')->assertOk()->viewData('terms')->pluck('id')->all());
+        self::assertSame(0, $this->get('/terms?state=review&language=en')->assertOk()->viewData('terms')->total());
+    }
+
+    public function test_catalogue_indexes_support_partial_migration_and_rollback_without_changing_data(): void
+    {
+        $term = $this->term('server', [], ['label' => ['fr' => true]]);
+        $migration = require database_path('migrations/2026_12_17_140000_index_catalogue_and_activity_queries.php');
+        $indexes = [
+            'term_states' => ['review_languages'],
+            'audit_events' => ['entity_type', 'entity_id'],
+            'import_rows' => ['import_id', 'collision', 'term_id'],
+            'proposals' => ['author_id', 'status', 'decided_at'],
+        ];
+        foreach ($indexes as $table => $columns) {
+            self::assertTrue(Schema::hasIndex($table, $columns));
+        }
+        Schema::table('import_rows', fn ($table) => $table->dropIndex('import_rows_import_collision_term_index'));
+        $migration->up();
+        self::assertTrue(Schema::hasIndex('import_rows', $indexes['import_rows']));
+        $migration->down();
+        $migration->down();
+        foreach ($indexes as $table => $columns) {
+            self::assertFalse(Schema::hasIndex($table, $columns));
+        }
+        self::assertTrue(Schema::hasIndex('audit_events', ['entity_type']));
+        self::assertTrue(Schema::hasIndex('terms', ['term_group_id', 'consolidated_into_id']));
+        $migration->up();
+        foreach ($indexes as $table => $columns) {
+            self::assertTrue(Schema::hasIndex($table, $columns));
+        }
+        self::assertSame(2, TermState::findOrFail($term->id)->review_languages);
     }
 
     private function version(string $number): MyabiVersion

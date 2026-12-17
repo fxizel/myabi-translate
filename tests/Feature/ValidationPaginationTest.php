@@ -168,9 +168,12 @@ class ValidationPaginationTest extends TestCase
         self::assertSame(1, $combined->viewData('proposalTotal'));
         self::assertSame([$matching->id], $combined->viewData('proposals')->pluck('id')->all());
         $combined->assertSee('name="group_id"', false)->assertSee('name="campaign_id"', false);
+        $combined->assertSee('value="'.$group->id.'" selected>'.$group->title, false)
+            ->assertSee('value="'.$campaign->id.'" selected>'.$campaign->title.' · FR', false);
         self::assertTrue($combined->viewData('groups')->contains('id', $group->id));
         self::assertTrue($combined->viewData('filterCampaigns')->contains('id', $campaign->id));
         $without = $this->get($url.'&group_id=none')->assertOk();
+        $without->assertSee('value="none" selected>', false);
         self::assertSame([$ungrouped->id], $without->viewData('proposals')->pluck('id')->all());
         $groupOnly = $this->get('/validation?group_id='.$group->id)->assertOk();
         self::assertSame([$matching->id, $inactive->id, $outside->id], $groupOnly->viewData('proposals')->pluck('id')->all());
