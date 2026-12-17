@@ -17,6 +17,7 @@ use App\Services\SourceRecord;
 use App\Services\WorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 use Tests\TestCase;
@@ -602,10 +603,16 @@ class TranslationCampaignTest extends TestCase
             $this->markTestSkipped('SQLite table rebuild regression.');
         }
         $migration = require database_path('migrations/2026_10_13_090000_create_translation_campaigns.php');
+        $groupIndex = require database_path('migrations/2026_12_17_120000_index_group_term_counts.php');
         $term = $this->term('Current');
         $triggerNames = DB::table('sqlite_master')->where('type', 'trigger')->where('tbl_name', 'terms')->orderBy('name')->pluck('name')->all();
         self::assertNotEmpty($triggerNames);
         self::assertTrue(TermState::matchingState('validated', 'fr')->whereKey($term->id)->exists());
+        // Roll back the dependent index before the campaign migration drops term_group_id.
+        $columns = ['term_group_id', 'consolidated_into_id'];
+        self::assertTrue(Schema::hasIndex('terms', $columns));
+        $groupIndex->down();
+        self::assertFalse(Schema::hasIndex('terms', $columns));
         foreach (['down', 'up'] as $direction) {
             $migration->$direction();
             self::assertSame($triggerNames, DB::table('sqlite_master')->where('type', 'trigger')->where('tbl_name', 'terms')->orderBy('name')->pluck('name')->all());
@@ -613,5 +620,7 @@ class TranslationCampaignTest extends TestCase
             self::assertTrue(TermState::matchingState('validated', 'fr')->whereKey($term->id)->exists());
             self::assertStringContainsString('Updated '.$direction, DB::table('term_search')->where('term_id', $term->id)->value('search_text'));
         }
+        $groupIndex->up();
+        self::assertTrue(Schema::hasIndex('terms', $columns));
     }
 }
