@@ -23,6 +23,7 @@ return [
             'two_factor_failed' => 'Zwei-Faktor-Authentifizierung fehlgeschlagen',
         ],
         'export' => ['downloaded' => 'Export heruntergeladen'],
+        'group' => ['lists_assigned' => 'Einsatzcodes der Begriffsgruppe zugeordnet'],
         'import' => [
             'received' => 'Import empfangen',
             'analyzed' => 'Import analysiert',
@@ -92,6 +93,7 @@ return [
         'App\\Models\\Proposal' => 'Vorschlag',
         'App\\Models\\Publication' => 'Publikation',
         'App\\Models\\Term' => 'Begriff',
+        'App\\Models\\TermGroup' => 'Begriffsgruppe',
         'App\\Models\\MyabiVersion' => 'myABI-Version',
         'App\\Models\\BulkOperation' => 'Sammelvorgang',
         'user' => 'Konto',

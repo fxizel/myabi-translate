@@ -28,6 +28,54 @@ Contrat fonctionnel : [Groupes de termes et campagnes de traduction](../fonction
 - Le désarchivage restitue la campagne terminée sans la rouvrir. Un réexamen motivé autorisé la désarchive et la rouvre ; le terme demandé est conservé comme ajout direct s’il a quitté les groupes sélectionnés.
 - Le démarrage se fait par bouton accessible. La terminaison repose sur les statuts réels ; aucune commande de déplacement ne permet de la forcer. Les pourcentages sont calculés sur les seules participations actives et plafonnés à 99,9 % lorsque le ratio est inférieur à 100 %.
 
+## Classer des listes de codes d’intervention
+
+La commande ponctuelle `referentiel:affecter-listes` sélectionne les termes courants du type `incident` d’après le premier élément de la clé exacte (`GROUPTYPE`). Le contexte doit correspondre à ce code. La sélection est indépendante des libellés, des langues et de la pagination. Le CSV ne déclenche aucun import de traduction.
+
+### 1. Simuler
+
+Conserver le CSV hors du dossier public et du dépôt. Utiliser un fichier d’au plus 1 Mio avec une seule colonne intitulée `GROUPTYPE`, `code` ou `Liste de codes myABI`. Exemple fictif
+
+```csv
+GROUPTYPE
+007X
+42
+```
+
+La lecture accepte le BOM UTF-8 et retire les espaces et tabulations extérieurs des cellules. Les zéros initiaux et la casse sont conservés. Chaque code commence par un chiffre ou une lettre ASCII et peut aussi contenir un point, un tiret ou un soulignement. Une cellule vide, un doublon ou une colonne supplémentaire invalide le fichier.
+
+```sh
+php artisan referentiel:affecter-listes --fichier=storage/app/private/listes.csv --groupe=42 --simulation
+```
+
+La simulation est le mode par défaut. La console affiche des compteurs et le chemin d’un rapport JSON privé dans `storage/app/private/reports`. Sur MariaDB, la simulation lit un instantané cohérent dans une transaction en lecture seule. Elle ne change ni le catalogue, ni les campagnes, ni le journal d’audit.
+
+### 2. Examiner le rapport
+
+- Vérifier le titre et l’identifiant de destination, les campagnes associées et les totaux par liste. Une campagne non terminée peut admettre de nouveaux termes selon son objectif et sa langue. Le nombre de termes admissibles au classement ne prédit pas le nombre d’admissions dans une campagne.
+- `total` est la somme de `already` (groupe principal), `already_secondary` (groupe de conflits éventuel), `conflicts` (autre groupe) et `ungrouped` (sans groupe). `other_groups` détaille les conflits par identifiant de groupe. Par défaut, les appartenances existantes sont conservées.
+- `eligible` compte les termes sans groupe qui peuvent être classés. La commande écarte les termes obsolètes et ceux marqués en collision dans au moins un import appliqué. Les indicateurs d’anomalies peuvent se recouper. Aucune identité ambiguë n’est fusionnée.
+- Une liste absente ou une incohérence entre clé et contexte empêche l’application. Un groupe absent ou archivé et une identité exacte en double dans le catalogue courant interrompent l’analyse.
+
+### Option de transfert des conflits
+
+Pour transférer les termes déjà classés ailleurs vers un second groupe, ajouter par exemple `--groupe-conflits=43` à la simulation puis à l’application. Les deux destinations doivent être actives et distinctes. Les membres déjà présents dans l’une ou l’autre sont laissés intacts. Les termes admissibles sans groupe restent destinés au groupe principal.
+
+Vérifier `conflict_group` et `source_groups` dans le bilan. Le nombre `transferable` exclut les termes bloqués. Chaque terme transféré quitte son groupe précédent, y compris si ce dernier est archivé. Le transfert conserve les traductions, les propositions, les révisions et les participations des campagnes terminées. Les campagnes non terminées se synchronisent avec le nouveau classement. Le nom d’un groupe ne garantit aucun état de validation.
+
+### 3. Appliquer après examen
+
+Seul un opérateur habilité ayant accès à la console peut lancer la commande. Utiliser l’identifiant du gestionnaire actif responsable et la valeur `fingerprint` du rapport examiné. Les identifiants ci-dessous sont fictifs.
+
+```sh
+php artisan referentiel:affecter-listes --fichier=storage/app/private/listes.csv --groupe=42 \
+    --appliquer --gestionnaire=12 --empreinte="$EMPREINTE"
+```
+
+L’application recalcule le plan et refuse une empreinte périmée. Elle traite au maximum 500 termes par transaction, contrôle leur groupe d’origine sous verrou et fait appel à `GroupService` pour synchroniser les campagnes. Chaque transaction validée laisse un événement `group.lists_assigned` avec les identifiants des termes, le groupe d’origine éventuel, le groupe de destination, l’auteur et l’empreinte. Les propositions et les validations restent inchangées.
+
+Le rapport d’application reprend le bilan préalable et le nombre `assigned` effectivement ajouté. Après réussite ou interruption, relancer une simulation. Les lots déjà validés restent acquis. Une nouvelle application avec la nouvelle empreinte ne traitera que les termes encore admissibles. Refaire ce contrôle après de nouveaux imports si nécessaire.
+
 ## Contrôles et limites
 
 Les tests spécifiques sont dans `TranslationCampaignTest`, `CampaignImportIntegrationTest` et `CampaignAccessTest`. Ils couvrent l’admission et ses exclusions, le verrouillage des paramètres, les rattachements et décisions multi-campagnes, les confirmations, les arbitrages, les retraits et retours, le gel et le réexamen, les archives, les compteurs et les refus de droits sans effet métier.

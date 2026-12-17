@@ -23,6 +23,7 @@ return [
             'two_factor_failed' => 'Autenticazione a due fattori non riuscita',
         ],
         'export' => ['downloaded' => 'Esportazione scaricata'],
+        'group' => ['lists_assigned' => 'Codici d’intervento assegnati al gruppo'],
         'import' => [
             'received' => 'Importazione ricevuta',
             'analyzed' => 'Importazione analizzata',
@@ -92,6 +93,7 @@ return [
         'App\\Models\\Proposal' => 'Proposta',
         'App\\Models\\Publication' => 'Pubblicazione',
         'App\\Models\\Term' => 'Termine',
+        'App\\Models\\TermGroup' => 'Gruppo di termini',
         'App\\Models\\MyabiVersion' => 'Versione myABI',
         'App\\Models\\BulkOperation' => 'Operazione in blocco',
         'user' => 'Account',

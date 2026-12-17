@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\CampaignService;
 use App\Services\GroupService;
 use App\Services\ImportService;
+use App\Services\IncidentListAssignment;
 use App\Services\WorkflowService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +80,58 @@ class CampaignImportIntegrationTest extends TestCase
             'title' => 'Synthetic '.$objective, 'objective' => $objective, 'language' => 'fr',
             'assignee_ids' => [$this->participant->id], 'term_ids' => array_map(fn ($term) => $term->id, $terms),
         ]);
+    }
+
+    public function test_list_assignment_excludes_import_collisions_and_synchronizes_the_target_campaign(): void
+    {
+        $row = ['GROUPTYPE' => '014X', 'CODEVALUE' => 'A', 'TEXT_DE' => 'Synthetic'];
+        $this->import([$row, ['CODEVALUE' => 'B'] + $row, ['CODEVALUE' => 'B', 'TEXT_DE' => 'Different'] + $row], 'incident');
+        $group = app(GroupService::class)->create($this->manager, ['title' => 'Synthetic group']);
+        $campaign = app(CampaignService::class)->create($this->manager, [
+            'title' => 'Synthetic campaign', 'language' => 'fr', 'objective' => 'translation',
+            'group_ids' => [$group->id], 'assignee_ids' => [$this->participant->id],
+        ]);
+        $service = app(IncidentListAssignment::class);
+        [$report, $ids] = $service->simulate($group->id, ['014X']);
+        self::assertSame(2, $report['totals']['total']);
+        self::assertSame(1, $report['totals']['collisions']);
+        self::assertSame([$campaign->id], array_column($report['campaigns'], 'id'));
+        self::assertSame([Term::where('label', 'like', '014X / A /%')->sole()->id], $ids);
+        self::assertSame(0, $campaign->participations()->count());
+        $service->apply($group->id, ['014X'], $this->manager->id, $report['fingerprint'], fn () => null);
+        self::assertSame($ids, $campaign->participations()->pluck('term_id')->all());
+        self::assertSame($ids, $group->terms()->pluck('id')->all());
+    }
+
+    public function test_transfer_to_secondary_group_keeps_validations_proposals_revisions_and_completed_campaign(): void
+    {
+        $this->import([['GROUPTYPE' => '027X', 'CODEVALUE' => 'A', 'TEXT_DE' => 'Synthetic', 'TEXT_FR' => 'Translation']], 'incident');
+        $term = Term::sole();
+        $groups = app(GroupService::class);
+        $from = $groups->create($this->manager, ['title' => 'Previous']);
+        $primary = $groups->create($this->manager, ['title' => 'New']);
+        $secondary = $groups->create($this->manager, ['title' => 'Processed']);
+        $groups->assign($this->manager, $term, $from);
+        $campaign = app(CampaignService::class)->create($this->manager, [
+            'title' => 'Existing campaign', 'language' => 'fr', 'objective' => 'translation',
+            'group_ids' => [$from->id], 'assignee_ids' => [$this->participant->id],
+        ]);
+        app(CampaignService::class)->start($this->manager, $campaign);
+        $proposal = $term->proposals()->where('language', 'fr')->sole();
+        app(WorkflowService::class)->decide($this->validator, $proposal, 'validate', $proposal->lock_version);
+        self::assertSame('completed', $campaign->fresh()->status);
+        $before = fn () => [
+            $term->fresh()->validated, $term->revisions()->orderBy('id')->get()->toArray(),
+            $proposal->fresh()->getAttributes(), $campaign->fresh()->getAttributes(),
+            $campaign->participations()->sole()->getAttributes(), $campaign->events()->orderBy('id')->get()->toArray(),
+        ];
+        $work = $before();
+        $service = app(IncidentListAssignment::class);
+        [$report] = $service->simulate($primary->id, ['027X'], $secondary->id);
+        self::assertSame('completed', $report['source_groups'][$from->id]['campaigns'][0]['status']);
+        $service->apply($primary->id, ['027X'], $this->manager->id, $report['fingerprint'], fn () => null, $secondary->id);
+        self::assertSame($secondary->id, $term->fresh()->term_group_id);
+        self::assertSame($work, $before());
     }
 
     public function test_imported_pending_proposal_is_relevant_and_validation_confirms_its_campaign(): void
